@@ -8,14 +8,29 @@ export interface DialogProps {
   onOpenChange: (open: boolean) => void;
   children: React.ReactNode;
   className?: string;
+  title?: string;
+  description?: string;
 }
 
-export function Dialog({ open, onOpenChange, children, className }: DialogProps) {
+export function Dialog({
+  open,
+  onOpenChange,
+  children,
+  className,
+  title,
+  description,
+}: DialogProps) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[500] flex items-center justify-center">
       <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => onOpenChange(false)} />
       <div className={cn("relative z-[501] w-full max-w-lg rounded-xl border border-border bg-background p-6 shadow-xl", className)}>
+        {(title || description) && (
+          <DialogHeader>
+            {title && <DialogTitle>{title}</DialogTitle>}
+            {description && <DialogDescription>{description}</DialogDescription>}
+          </DialogHeader>
+        )}
         {children}
         <button
           onClick={() => onOpenChange(false)}

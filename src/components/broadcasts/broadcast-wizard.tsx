@@ -297,11 +297,11 @@ export function BroadcastWizard({
                       <div className="mt-3 pt-3 border-t border-border/50">
                         <TemplatePreview
                           name={template.name}
-                          category={template.category}
-                          language={template.language}
+                          category={template.category || ""}
+                          language={template.language || ""}
                           headerType={template.header ? "text" : "none"}
                           headerContent={template.header}
-                          body={template.body}
+                          body={template.body || ""}
                           footer={template.footer}
                           buttons={[]}
                         />

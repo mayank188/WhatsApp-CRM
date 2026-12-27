@@ -124,7 +124,7 @@ export async function getBroadcasts(
     filtered = filtered.filter(
       (b) =>
         b.name.toLowerCase().includes(q) ||
-        b.templateName.toLowerCase().includes(q)
+        (b.templateName || "").toLowerCase().includes(q)
     );
   }
 
@@ -261,14 +261,14 @@ export async function getBroadcastReport(
   return {
     broadcastId: broadcast.id,
     name: broadcast.name,
-    status: broadcast.status,
-    createdDate: broadcast.createdDate,
-    scheduledDate: broadcast.scheduledDate,
-    sent: broadcast.sent,
-    delivered: broadcast.delivered,
-    read: broadcast.read,
-    failed: broadcast.failed,
-    replied: broadcast.replied,
+    status: broadcast.status || "draft",
+    createdDate: broadcast.createdDate || "",
+    scheduledDate: broadcast.scheduledDate ?? null,
+    sent: broadcast.sent ?? 0,
+    delivered: broadcast.delivered ?? 0,
+    read: broadcast.read ?? 0,
+    failed: broadcast.failed ?? 0,
+    replied: broadcast.replied ?? 0,
     optOuts: 0, // Would be provided by backend
   };
 }
@@ -295,13 +295,13 @@ export async function previewAudience(
 
   // Apply stage filter
   if (filters.stages && filters.stages.length > 0) {
-    eligible = eligible.filter((c) => filters.stages!.includes(c.stage));
+    eligible = eligible.filter((c) => c.stage && filters.stages!.includes(c.stage));
   }
 
   // Apply tag filter
   if (filters.tags && filters.tags.length > 0) {
     eligible = eligible.filter((c) =>
-      filters.tags!.some((tag) => c.tags.includes(tag))
+      filters.tags!.some((tag) => c.tags?.includes(tag))
     );
   }
 
@@ -312,8 +312,10 @@ export async function previewAudience(
 
   const stageBreakdown: Record<string, number> = {};
   eligible.forEach((c) => {
-    stageBreakdown[c.stage] = (stageBreakdown[c.stage] || 0) + 1;
+    const s = c.stage || "unknown";
+    stageBreakdown[s] = (stageBreakdown[s] || 0) + 1;
   });
+
 
   return {
     estimatedCount: eligible.length,

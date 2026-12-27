@@ -49,22 +49,23 @@ export function BookingDialog({
   if (!open || !booking) return null;
 
   const status = STATUS_CONFIG[booking.status] || STATUS_CONFIG.upcoming;
+  const contactName = booking.contactName || booking.contact || "Unknown contact";
 
   return (
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
       title="Booking Details"
-      description={`Appointment for ${booking.contactName}`}
+      description={`Appointment for ${contactName}`}
     >
       <div className="space-y-6">
         {/* Customer Info */}
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-semibold text-lg">
-            {booking.contactName.charAt(0).toUpperCase()}
+            {contactName.charAt(0).toUpperCase()}
           </div>
           <div className="flex-1">
-            <h3 className="text-lg font-bold text-text">{booking.contactName}</h3>
+            <h3 className="text-lg font-bold text-text">{contactName}</h3>
             <p className="text-text-muted">{booking.contactPhone}</p>
           </div>
           <Badge variant={status.variant} className="text-xs px-2 py-1">

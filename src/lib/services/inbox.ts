@@ -67,13 +67,13 @@ export async function getConversations(
     filtered = filtered.filter(
       (c) =>
         c.contactName.toLowerCase().includes(q) ||
-        c.phone.includes(q) ||
-        c.lastMessage.toLowerCase().includes(q)
+        (c.phone && c.phone.includes(q)) ||
+        (c.lastMessage && c.lastMessage.toLowerCase().includes(q))
     );
   }
 
   if (filters.status === "unread") {
-    filtered = filtered.filter((c) => c.unreadCount > 0);
+    filtered = filtered.filter((c) => (c.unreadCount ?? 0) > 0);
   } else if (filters.status === "resolved") {
     filtered = filtered.filter((c) => c.status === "resolved");
   } else if (filters.status === "bot") {

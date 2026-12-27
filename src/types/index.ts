@@ -24,13 +24,23 @@ export interface Contact {
   lastInteraction?: string;
   contactName?: string;
   contactPhone?: string;
+  followUpDate?: string | null;
+  customFields?: Record<string, any>;
+  avatar?: string;
+  notes?: string;
+  assignedTo?: string;
 }
 
 export interface Conversation {
   id: string;
   contactId: string;
   contactName: string;
+  contactAvatar?: string;
+  isOnline?: boolean;
+  unreadCount?: number;
+  phone?: string;
   lastMessage?: string;
+  lastMessageTime?: string;
   timestamp?: string;
   unread?: boolean;
   status?: string;
@@ -48,11 +58,13 @@ export interface Message {
   sender: "user" | "contact" | "bot" | "outgoing";
   timestamp?: string;
   status?: "sent" | "delivered" | "read" | "failed";
+  type?: string;
 }
 
 export interface Booking {
   id: string;
   contact: string;
+  contactId?: string;
   contactName?: string;
   contactPhone?: string;
   service: string;
@@ -68,7 +80,7 @@ export interface Service {
   name: string;
   duration?: number;
   price?: number;
-  workingHours?: string;
+  workingHours?: string | { open: string; close: string };
   availableSlots?: string[];
 }
 
@@ -80,6 +92,7 @@ export interface Template {
   status?: "approved" | "pending" | "rejected";
   header?: string;
   body?: string;
+  footer?: string;
   buttons?: string[];
   lastUpdated?: string;
 }
@@ -87,16 +100,19 @@ export interface Template {
 export interface Broadcast {
   id: string;
   name: string;
+  description?: string;
   status?: "draft" | "scheduled" | "sent" | "completed";
   templateId?: string;
   templateName?: string;
   audience?: string;
-  scheduledDate?: string;
+  audienceFilter?: { stages?: string[]; tags?: string[]; excludeOptedOut?: boolean };
+  scheduledDate?: string | null;
   createdDate?: string;
   sent?: number;
   delivered?: number;
   read?: number;
   failed?: number;
+  replied?: number;
 }
 
 export interface LeadStage {
@@ -107,10 +123,9 @@ export interface LeadStage {
 }
 
 export interface CustomField {
-  required?: boolean;
   id: string;
   name: string;
-  type: string;
+  type: "text" | "number" | "date" | "dropdown" | "checkbox" | string;
   required?: boolean;
   value?: string;
 }

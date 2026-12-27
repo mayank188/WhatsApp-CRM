@@ -54,7 +54,7 @@ export function ConversationList({
   const [search, setSearch] = useState("");
 
   const filtered = conversations.filter((c) => {
-    if (activeFilter === "unread") return c.unreadCount > 0;
+    if (activeFilter === "unread") return (c.unreadCount ?? 0) > 0;
     if (activeFilter === "resolved") return c.status === "resolved";
     if (activeFilter === "bot") return c.status === "bot";
     if (activeFilter === "human") return c.status === "human";
@@ -66,8 +66,8 @@ export function ConversationList({
     const q = search.toLowerCase();
     return (
       c.contactName.toLowerCase().includes(q) ||
-      c.phone.includes(q) ||
-      c.lastMessage.toLowerCase().includes(q)
+      (c.phone || "").toLowerCase().includes(q) ||
+      (c.lastMessage || "").toLowerCase().includes(q)
     );
   });
 
@@ -115,7 +115,7 @@ export function ConversationList({
       <div className="p-4 border-b border-border">
         <SearchField
           value={search}
-          onChange={setSearch}
+          onChange={(event) => setSearch(event.target.value)}
           placeholder="Search conversations..."
         />
       </div>
@@ -129,7 +129,7 @@ export function ConversationList({
             item.key === "all"
               ? conversations.length
               : item.key === "unread"
-                ? conversations.filter((c) => c.unreadCount > 0).length
+                ? conversations.filter((c) => (c.unreadCount ?? 0) > 0).length
                 : item.key === "resolved"
                   ? conversations.filter((c) => c.status === "resolved").length
                   : item.key === "bot"
@@ -161,7 +161,8 @@ export function ConversationList({
       {/* Conversation list */}
       <div className="flex-1 overflow-y-auto p-2">
         {filtered.map((conv) => {
-          const status = STATUS_CONFIG[conv.status] || STATUS_CONFIG.active;
+          const unreadCount = conv.unreadCount ?? 0;
+          const status = STATUS_CONFIG[conv.status || "active"] || STATUS_CONFIG.active;
           const isActive = conv.id === activeId;
 
           return (
@@ -186,7 +187,7 @@ export function ConversationList({
                   alt={conv.contactName}
                   className="w-full h-full"
                 />
-                {conv.unreadCount > 0 && (
+                {unreadCount > 0 && (
                   <div className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-primary border-2 border-surface" />
                 )}
                 {conv.isOnline && (
@@ -205,9 +206,9 @@ export function ConversationList({
                 <p className="text-[10px] text-text-muted">
                   {conv.lastMessageTime}
                 </p>
-                {conv.unreadCount > 0 && (
+                {unreadCount > 0 && (
                   <span className="inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-bold bg-primary text-white">
-                    {conv.unreadCount}
+                    {unreadCount}
                   </span>
                 )}
                 <Badge

@@ -109,10 +109,13 @@ export function ContactProfileDialog({
     return null;
   }
 
-  const stage = STAGE_CONFIG[contact.stage] || {
-    label: contact.stage,
+  const stageName = contact.stage || "new";
+  const stage = STAGE_CONFIG[stageName] || {
+    label: stageName,
     color: "#64748B",
   };
+  const customFields = contact.customFields || {};
+  const tags = contact.tags || [];
 
   return (
     <div className="fixed inset-0 z-[500] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm" onClick={() => onOpenChange(false)}>
@@ -183,14 +186,14 @@ export function ContactProfileDialog({
                 <div className="pt-2 border-t border-border/50">
                   <p className="text-xs font-semibold text-text-muted uppercase tracking-wider">Custom Fields</p>
                   <div className="space-y-1">
-                    {Object.entries(contact.customFields).map(([key, value]) => (
+                    {Object.entries(customFields).map(([key, value]) => (
                       <div key={key} className="flex justify-between text-xs text-text-muted">
                         <span>{key}</span>
                         <span className="text-text">{value}</span>
                       </div>
                     ))}
                   </div>
-                  {Object.keys(contact.customFields).length === 0 && (
+                  {Object.keys(customFields).length === 0 && (
                     <p className="text-xs text-text-light">No custom fields</p>
                   )}
                 </div>
@@ -225,12 +228,12 @@ export function ContactProfileDialog({
               </CardHeader>
               <CardContent className="space-y-2">
                 <div className="flex flex-wrap gap-2">
-                  {contact.tags.map((tag) => (
+                  {tags.map((tag) => (
                     <Badge key={tag} variant="outline" className="text-[10px] px-2 py-1">
                       {tag}
                     </Badge>
                   ))}
-                  {contact.tags.length === 0 && (
+                  {tags.length === 0 && (
                     <p className="text-xs text-text-light">No tags</p>
                   )}
                 </div>
@@ -288,7 +291,7 @@ export function ContactProfileDialog({
                       <div key={booking.id} className="flex items-center justify-between p-4 last:pb-0">
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-sm font-medium">
-                            {booking.contactName.charAt(0)}
+                            {booking.contactName?.charAt(0) || "?"}
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-text truncate">{booking.service}</p>

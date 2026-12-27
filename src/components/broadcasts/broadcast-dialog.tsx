@@ -51,7 +51,7 @@ export function BroadcastDialog({
 }: BroadcastDialogProps) {
   if (!open || !broadcast) return null;
 
-  const status = STATUS_CONFIG[broadcast.status] || STATUS_CONFIG.draft;
+  const status = STATUS_CONFIG[broadcast.status || "draft"] || STATUS_CONFIG.draft;
 
   return (
     <Dialog

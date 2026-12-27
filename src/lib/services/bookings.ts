@@ -123,8 +123,8 @@ export async function getBookings(
     const q = filters.search.toLowerCase();
     filtered = filtered.filter(
       (b) =>
-        b.contactName.toLowerCase().includes(q) ||
-        b.contactPhone.includes(q) ||
+        (b.contactName || b.contact).toLowerCase().includes(q) ||
+        (b.contactPhone || "").toLowerCase().includes(q) ||
         b.service.toLowerCase().includes(q)
     );
   }
@@ -185,6 +185,7 @@ export async function createBooking(
 
   const newBooking: Booking = {
     id: `booking-${Date.now()}`,
+    contact: "Customer",
     contactId: input.contactId,
     contactName: "", // Will be resolved by backend
     contactPhone: "", // Will be resolved by backend
@@ -270,7 +271,7 @@ export async function getAvailability(
   );
   const bookedTimes = new Set(existingBookings.map((b) => b.time));
 
-  const slots: AvailabilitySlot[] = service.availableSlots.map((time) => ({
+  const slots: AvailabilitySlot[] = (service.availableSlots || []).map((time) => ({
     time,
     available: !bookedTimes.has(time),
     bookedBy: bookedTimes.has(time) ? "Booked" : undefined,

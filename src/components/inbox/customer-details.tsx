@@ -66,8 +66,9 @@ export function CustomerDetails({
     );
   }
 
-  const stage = STAGE_CONFIG[conversation.leadStage] || {
-    label: conversation.leadStage,
+  const stageName = conversation.leadStage || "new";
+  const stage = STAGE_CONFIG[stageName] || {
+    label: stageName,
     color: "#64748B",
   };
 

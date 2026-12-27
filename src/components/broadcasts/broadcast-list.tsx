@@ -116,7 +116,7 @@ export function BroadcastList({
         </thead>
         <tbody className="divide-y divide-border/50">
           {broadcasts.map((broadcast) => {
-            const status = STATUS_CONFIG[broadcast.status] || STATUS_CONFIG.draft;
+            const status = STATUS_CONFIG[broadcast.status || "draft"] || STATUS_CONFIG.draft;
             const isSelected = selectedIds?.has(broadcast.id);
 
             return (

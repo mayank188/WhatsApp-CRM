@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { TemplatePreview } from "./template-preview";
+import type { Template } from "@/types";
 
 const CATEGORY_OPTIONS = ["Marketing", "Utility", "Authentication"];
 const LANGUAGE_OPTIONS = ["English", "Spanish", "French", "Portuguese", "German"];
@@ -46,19 +47,6 @@ interface TemplateFormProps {
   languages: string[];
   onSave: (data: any) => Promise<void>;
   loading?: boolean;
-}
-
-interface Template {
-  id: string;
-  name: string;
-  category: string;
-  language: string;
-  status: string;
-  header: string;
-  body: string;
-  footer: string;
-  buttons: string[];
-  lastUpdated: string;
 }
 
 interface FormErrors {
@@ -112,12 +100,12 @@ export function TemplateForm({
     if (open && template) {
       setFormData({
         name: template.name,
-        category: template.category,
-        language: template.language,
+        category: template.category || "",
+        language: template.language || "",
         headerType: template.header ? "text" : "none",
-        headerContent: template.header,
-        body: template.body,
-        footer: template.footer,
+        headerContent: template.header || "",
+        body: template.body || "",
+        footer: template.footer || "",
         buttons: template.buttons
           ? template.buttons.map((b: any) => ({
               type: "quick_reply" as const,

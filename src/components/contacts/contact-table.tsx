@@ -127,12 +127,14 @@ export function ContactTable({
         </thead>
         <tbody className="divide-y divide-border/50">
           {contacts.map((contact) => {
-            const stage = STAGE_CONFIG[contact.stage] || {
-              label: contact.stage,
+            const stageName = contact.stage || "new";
+            const stage = STAGE_CONFIG[stageName] || {
+              label: stageName,
               color: "#64748B",
             };
+            const tags = contact.tags || [];
             const isSelected = selectedIds?.has(contact.id);
-            const SourceIcon = SOURCE_ICONS[contact.source] || MapPin;
+            const SourceIcon = SOURCE_ICONS[contact.source || ""] || MapPin;
 
             return (
               <tr
@@ -187,13 +189,13 @@ export function ContactTable({
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex gap-1">
-                    {contact.tags.slice(0, 3).map((tag) => (
+                    {tags.slice(0, 3).map((tag) => (
                       <Badge key={tag} variant="outline" className="text-[10px] px-2 py-1">
                         {tag}
                       </Badge>
                     ))}
-                    {contact.tags.length > 3 && (
-                      <span className="text-[10px] text-text-muted">+{contact.tags.length - 3}</span>
+                    {tags.length > 3 && (
+                      <span className="text-[10px] text-text-muted">+{tags.length - 3}</span>
                     )}
                   </div>
                 </td>

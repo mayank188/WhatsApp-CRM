@@ -116,9 +116,9 @@ export function TemplateTable({
         </thead>
         <tbody className="divide-y divide-border/50">
           {templates.map((template) => {
-            const status = STATUS_CONFIG[template.status] || STATUS_CONFIG.draft;
+            const status = STATUS_CONFIG[template.status || "draft"] || STATUS_CONFIG.draft;
             const isSelected = selectedIds?.has(template.id);
-            const CategoryIcon = CATEGORY_ICONS[template.category] || FileText;
+            const CategoryIcon = CATEGORY_ICONS[template.category || ""] || FileText;
 
             return (
               <tr

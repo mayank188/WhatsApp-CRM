@@ -18,6 +18,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import type { Contact } from "@/types";
 
 const STAGE_OPTIONS = [
   { value: "new", label: "New", color: "#64748B" },
@@ -48,22 +49,6 @@ interface ContactFormProps {
   contact?: Contact;
   onSave: (data: any) => Promise<void>;
   loading?: boolean;
-}
-
-interface Contact {
-  id: string;
-  name: string;
-  phone: string;
-  email: string;
-  source: string;
-  tags: string[];
-  stage: string;
-  lastInteraction: string;
-  followUpDate: string | null;
-  notes: string;
-  customFields: Record<string, string>;
-  avatar: string;
-  createdAt: string;
 }
 
 interface FormErrors {

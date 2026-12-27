@@ -86,12 +86,15 @@ export function BookingForm({
       // For now, derive from service's availableSlots
       const service = services.find((s) => s.id === serviceId);
       if (service) {
-        setMinTime(service.workingHours.open);
-        setMaxTime(service.workingHours.close);
-        setAvailableSlots(service.availableSlots);
+        const workingHours = service.workingHours;
+        if (workingHours && typeof workingHours !== "string") {
+          setMinTime(workingHours.open);
+          setMaxTime(workingHours.close);
+        }
+        setAvailableSlots(service.availableSlots ?? []);
+      } else {
+        setAvailableSlots([]);
       }
-    } catch {
-      setAvailableSlots([]);
     } finally {
       setSlotLoading(false);
     }

@@ -155,16 +155,16 @@ export async function getContacts(
     filtered = filtered.filter((c) => c.source === filters.source);
   }
   if (filters?.tag) {
-    filtered = filtered.filter((c) => c.tags.includes(filters.tag!));
+    filtered = filtered.filter((c) => c.tags?.includes(filters.tag!));
   }
   if (filters?.search) {
     const q = filters.search.toLowerCase();
     filtered = filtered.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
-        c.phone.includes(q) ||
-        c.email.toLowerCase().includes(q) ||
-        c.source.toLowerCase().includes(q)
+        (c.phone && c.phone.includes(q)) ||
+        (c.email && c.email.toLowerCase().includes(q)) ||
+        (c.source && c.source.toLowerCase().includes(q))
     );
   }
 
@@ -222,6 +222,7 @@ export async function getContactProfile(
 
   return { contact, conversations: contactConversations, bookings: contactBookings };
 }
+
 
 export async function createContact(
   input: CreateContactInput
@@ -394,5 +395,5 @@ export async function getContactBookings(
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const { bookings } = require("@/data/mockData");
-  return (bookings as Booking[]).filter((b: Booking) => b.contactId === contactId);
+  return (bookings as Booking[]).filter((b: Booking) => b.contactId === contactId || (b as any).contact === contactId);
 }

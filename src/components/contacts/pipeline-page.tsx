@@ -228,7 +228,7 @@ export default function PipelinePage() {
             const stageList = stageContacts(stageId);
             const stageFromApi2 = stages.find((s) => s.id === stageId);
             const stage = stageFromApi2 ? { label: stageFromApi2.name, color: stageFromApi2.color } : STAGE_CONFIG[stageId];
-            const SourceIcon = SOURCE_ICONS[stageList[0]?.source] || MapPin;
+            const SourceIcon = SOURCE_ICONS[stageList[0]?.source || ""] || MapPin;
 
             return (
               <div
@@ -262,7 +262,7 @@ export default function PipelinePage() {
                       </div>
                       <p className="text-xs text-text-muted mb-2">{contact.phone}</p>
                       <div className="flex items-center justify-between text-xs text-text-muted mb-2">
-                        <span>{contact.tags[0] || "No tags"}</span>
+                        <span>{contact.tags?.[0] || "No tags"}</span>
                         <span>{contact.followUpDate || "No follow-up"}</span>
                       </div>
                       <div className="flex items-center gap-2 text-xs">

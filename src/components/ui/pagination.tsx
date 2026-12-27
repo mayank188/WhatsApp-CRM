@@ -5,12 +5,15 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export interface PaginationProps {
   page: number;
-  totalPages: number;
+  pageSize: number;
+  total: number;
   onPageChange: (page: number) => void;
   className?: string;
 }
 
-export function Pagination({ page, totalPages, onPageChange, className }: PaginationProps) {
+export function Pagination({ page, pageSize, total, onPageChange, className }: PaginationProps) {
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
   return (
     <div className={cn("flex items-center gap-2", className)}>
       <button

@@ -117,8 +117,8 @@ export async function getTemplates(
     filtered = filtered.filter(
       (t) =>
         t.name.toLowerCase().includes(q) ||
-        t.category.toLowerCase().includes(q) ||
-        t.body.toLowerCase().includes(q)
+        (t.category && t.category.toLowerCase().includes(q)) ||
+        (t.body && t.body.toLowerCase().includes(q))
     );
   }
 
@@ -225,14 +225,14 @@ export async function submitTemplateForApproval(
 export async function getTemplateCategories(): Promise<string[]> {
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
-  const categories = new Set(mockTemplates.map((t) => t.category));
+  const categories = new Set(mockTemplates.map((t) => t.category).filter(Boolean) as string[]);
   return [...categories];
 }
 
 export async function getTemplateLanguages(): Promise<string[]> {
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
-  const languages = new Set(mockTemplates.map((t) => t.language));
+  const languages = new Set(mockTemplates.map((t) => t.language).filter(Boolean) as string[]);
   return [...languages];
 }
 
