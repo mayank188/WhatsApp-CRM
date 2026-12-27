@@ -402,10 +402,10 @@ function DayView({ date, bookings, onBookingClick }: DayViewProps) {
               className="cursor-pointer px-4 py-3 hover:bg-surface-hover transition-colors flex items-center gap-4"
             >
               <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary text-sm font-medium">
-                {b.contactName.charAt(0)}
+                {b.contactName?.charAt(0) || "?"}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-text truncate">{b.contactName}</p>
+                <p className="text-sm font-medium text-text truncate">{b.contactName || "Unknown"}</p>
                 <p className="text-xs text-text-muted">{b.service}</p>
               </div>
               <div className="text-xs text-text-muted">{b.time}</div>
