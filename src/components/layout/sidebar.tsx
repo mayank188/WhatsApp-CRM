@@ -16,9 +16,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/contexts/auth-context";
+import { useToast } from "@/components/ui/use-toast";
 
 const navItems = [
   // MAIN
@@ -49,6 +51,23 @@ interface SidebarProps {
 
 export function Sidebar({ isOpen, setIsOpen, isCollapsed }: SidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { logout } = useAuth();
+  const { toast } = useToast();
+
+  const handleSignOut = async (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    try {
+      await logout();
+      router.replace("/login");
+    } catch (err) {
+      toast({
+        title: "Sign out failed",
+        description: err instanceof Error ? err.message : "Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
 
   return (
     <aside
@@ -117,6 +136,7 @@ export function Sidebar({ isOpen, setIsOpen, isCollapsed }: SidebarProps) {
             }}
             pathname={pathname}
             isCollapsed={isCollapsed}
+            onClick={handleSignOut}
           />
         </div>
       </div>
@@ -143,9 +163,10 @@ interface NavItemProps {
   };
   pathname: string;
   isCollapsed: boolean;
+  onClick?: React.MouseEventHandler<HTMLAnchorElement>;
 }
 
-function NavItem({ item, pathname, isCollapsed }: NavItemProps) {
+function NavItem({ item, pathname, isCollapsed, onClick }: NavItemProps) {
   const Icon = item.icon;
   const isActive = pathname === item.href;
   const isDestructive = item.isDestructive;
@@ -166,6 +187,7 @@ function NavItem({ item, pathname, isCollapsed }: NavItemProps) {
   return (
     <Link
       href={item.href}
+      onClick={onClick}
       className={cn(
         "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150",
         isActive

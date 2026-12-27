@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Sidebar } from "./sidebar";
 import { Header } from "./header";
-import { cn } from "@/lib/utils";
+import { AuthGuard } from "@/components/auth-guard";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -34,26 +34,28 @@ export function DashboardLayout({ children, title, breadcrumb = [] }: DashboardL
   }, []);
 
   return (
-    <div className="flex h-screen bg-background">
-      <Sidebar
-        isOpen={sidebarOpen}
-        setIsOpen={setSidebarOpen}
-        isCollapsed={sidebarCollapsed}
-      />
-      <div className="flex-1 flex flex-col relative min-h-0">
-        <Header
-          title={title}
-          breadcrumb={breadcrumb}
-          onMenuToggle={() => {
-            if (typeof window !== "undefined" && window.innerWidth < 768) {
-              setSidebarOpen(!sidebarOpen);
-            } else {
-              setSidebarCollapsed(!sidebarCollapsed);
-            }
-          }}
+    <AuthGuard redirectTo="/login">
+      <div className="flex h-screen bg-background">
+        <Sidebar
+          isOpen={sidebarOpen}
+          setIsOpen={setSidebarOpen}
+          isCollapsed={sidebarCollapsed}
         />
-        <main className="flex-1 overflow-y-auto bg-background p-6 md:p-8">{children}</main>
+        <div className="flex-1 flex flex-col relative min-h-0">
+          <Header
+            title={title}
+            breadcrumb={breadcrumb}
+            onMenuToggle={() => {
+              if (typeof window !== "undefined" && window.innerWidth < 768) {
+                setSidebarOpen(!sidebarOpen);
+              } else {
+                setSidebarCollapsed(!sidebarCollapsed);
+              }
+            }}
+          />
+          <main className="flex-1 overflow-y-auto bg-background p-6 md:p-8">{children}</main>
+        </div>
       </div>
-    </div>
+    </AuthGuard>
   );
 }

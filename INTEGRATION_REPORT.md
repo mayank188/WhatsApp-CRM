@@ -15,6 +15,8 @@ All API contracts are documented in `src/lib/services/*.ts`. There is **no separ
 
 **Auth mechanism:** `src/contexts/auth-context.tsx` provides `AuthProvider`/`useAuth`. Sessions are persisted to `sessionStorage` (`nexvora_session`). Per the security notes in the service files, production should use backend-managed httpOnly cookies instead.
 
+**Google sign-in status:** No Google OAuth/token-exchange endpoint is documented or implemented in the frontend contract. The login page's Google button is UI-only and does not create a session. No registration page is present in the CRM frontend.
+
 **Environment configuration:** `next.config.ts` has no `env` block. No `.env` files exist. The new API client reads `process.env.NEXT_PUBLIC_API_BASE_URL` (Next.js exposes `NEXT_PUBLIC_*` vars to the browser).
 
 ---
@@ -23,7 +25,7 @@ All API contracts are documented in `src/lib/services/*.ts`. There is **no separ
 
 | Module | Service file | Endpoints covered | Status |
 |--------|-------------|-------------------|--------|
-| Authentication | `src/lib/services/auth.ts` | `/api/auth/login`, `/api/auth/logout`, `/api/auth/session`, `/api/auth/request-reset`, `/api/auth/reset-password` | ✅ Integrated |
+| Authentication | `src/lib/services/auth.ts` | `/api/auth/login`, `/api/auth/logout`, `/api/auth/session`, `/api/auth/request-reset`, `/api/auth/reset-password`; no Google OAuth endpoint | Email/password only; Google sign-in unavailable |
 | Dashboard | `src/lib/services/dashboard.ts` (new) | `/api/dashboard/stats` | ✅ Integrated |
 | WhatsApp Inbox / Messages | `src/lib/services/inbox.ts` | `/api/conversations`, `/api/conversations/:id`, `/api/conversations/:id/messages` (GET/POST), assign/resolve/reopen/take-over/return-to-bot, lead-stage, tags, notes | ✅ Integrated |
 | Contacts | `src/lib/services/contacts.ts` | `/api/contacts` (list/get/create/update/delete/bulk/import/export), `/api/contacts/:id/profile|conversations|bookings`, `/api/pipeline/stages`, `/api/pipeline/contacts/:id/stage` | ✅ Integrated |

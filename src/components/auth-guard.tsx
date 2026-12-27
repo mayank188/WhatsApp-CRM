@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
-import { Skeleton } from "@/components/ui/skeleton";
 
 interface AuthGuardProps {
   children: React.ReactNode;
@@ -16,6 +16,13 @@ export function AuthGuard({
   redirectTo = "/login",
 }: AuthGuardProps) {
   const { session, isLoading, isAuthenticated } = useAuth();
+  const router = useRouter();
+
+  React.useEffect(() => {
+    if (!isLoading && (!isAuthenticated || !session)) {
+      router.replace(redirectTo);
+    }
+  }, [isAuthenticated, isLoading, redirectTo, router, session]);
 
   // While loading, show skeleton or fallback
   if (isLoading) {
@@ -33,8 +40,6 @@ export function AuthGuard({
 
   // If not authenticated, redirect
   if (!isAuthenticated || !session) {
-    // In a real implementation, this would use router.replace
-    // For now, we render null and let the layout handle the redirect
     return null;
   }
 
