@@ -1,4 +1,9 @@
-# dependencies
+Set-Location 'C:\Users\mayan\Downloads\nexvora-ai-assistant\nexvora-ai-assistant\Nexvora-CRM'
+git status
+git diff --cached --stat
+git add -A
+git commit -m "Fix Nexvora CRM production build errors"
+git push# dependencies
 node_modules
 .pnp
 .pnp.js
