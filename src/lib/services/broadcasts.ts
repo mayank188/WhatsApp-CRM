@@ -27,6 +27,7 @@
  */
 
 import type { Broadcast, Template, Contact } from "@/types";
+import { readMockData, writeMockData } from "./mock-store";
 
 const MOCK_DELAY = 600;
 
@@ -100,7 +101,7 @@ let mockBroadcasts: Broadcast[] = [];
 function initMockData() {
   if (mockBroadcasts.length > 0) return;
   const { broadcasts } = require("@/data/mockData");
-  mockBroadcasts = [...broadcasts];
+  mockBroadcasts = readMockData("broadcasts", [...broadcasts]);
 }
 
 /* ------------------------------------------------------------------ */
@@ -185,6 +186,7 @@ export async function createBroadcast(
   };
 
   mockBroadcasts.push(newBroadcast);
+  writeMockData("broadcasts", mockBroadcasts);
   return newBroadcast;
 }
 
@@ -206,6 +208,7 @@ export async function updateBroadcast(
 
   const updated: Broadcast = { ...existing, ...input };
   mockBroadcasts[idx] = updated;
+  writeMockData("broadcasts", mockBroadcasts);
   return updated;
 }
 
@@ -217,6 +220,7 @@ export async function deleteBroadcast(id: string): Promise<void> {
     throw new Error("Cannot delete a broadcast that is not in draft status");
   }
   mockBroadcasts = mockBroadcasts.filter((b) => b.id !== id);
+  writeMockData("broadcasts", mockBroadcasts);
 }
 
 export async function sendBroadcast(id: string): Promise<Broadcast> {
