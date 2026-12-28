@@ -5,6 +5,7 @@ import { APP_GUARD } from "@nestjs/core";
 import { AuthModule } from "./auth/auth.module";
 import { HealthModule } from "./health/health.module";
 import { MediaModule } from "./media/media.module";
+import { MessagesModule } from "./messages/messages.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { WorkspacesModule } from "./workspaces/workspaces.module";
 import { validateEnvironment } from "./config/validate-env";
@@ -20,6 +21,7 @@ import { validateEnvironment } from "./config/validate-env";
     PrismaModule,
     WorkspacesModule,
     MediaModule,
+    MessagesModule,
     HealthModule,
     AuthModule,
   ],
