@@ -30,7 +30,7 @@ describe("ConversationsService", () => {
     expect(prisma.conversation.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { workspaceId: "workspace-1" },
     }));
-    expect(result[0]).toMatchObject({ id: "conversation-1", contactName: "Asha", lastMessage: "Hello", status: "active" });
+    expect(result[0]).toMatchObject({ id: "conversation-1", contactName: "Asha", lastMessage: "Hello", status: "human" });
   });
 
   it("persists assignment only to a workspace member", async () => {
