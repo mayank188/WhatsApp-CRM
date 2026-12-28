@@ -3,7 +3,8 @@ import { ConversationsService } from "./conversations.service";
 
 describe("ConversationsService", () => {
   const prisma = {
-    conversation: { findMany: jest.fn(), findFirst: jest.fn() },
+    conversation: { findMany: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
+    workspaceMember: { findUnique: jest.fn() },
   };
   const workspaces = { assertMember: jest.fn() };
   let service: ConversationsService;
@@ -30,6 +31,25 @@ describe("ConversationsService", () => {
       where: { workspaceId: "workspace-1" },
     }));
     expect(result[0]).toMatchObject({ id: "conversation-1", contactName: "Asha", lastMessage: "Hello", status: "active" });
+  });
+
+  it("persists assignment only to a workspace member", async () => {
+    prisma.conversation.findFirst.mockResolvedValue({ id: "conversation-1" });
+    prisma.workspaceMember.findUnique.mockResolvedValue({ id: "membership-1" });
+    prisma.conversation.update.mockResolvedValue({ id: "conversation-1", status: "OPEN", automationMode: "HUMAN", assignedToId: "agent-1" });
+    const result = await service.update("owner-1", "workspace-1", "conversation-1", { assignedToId: "agent-1" });
+    expect(prisma.workspaceMember.findUnique).toHaveBeenCalledWith({
+      where: { workspaceId_userId: { workspaceId: "workspace-1", userId: "agent-1" } },
+      select: { id: true },
+    });
+    expect(result).toMatchObject({ id: "conversation-1", assignedTo: "agent-1" });
+  });
+
+  it("rejects assignment to a user outside the workspace", async () => {
+    prisma.conversation.findFirst.mockResolvedValue({ id: "conversation-1" });
+    prisma.workspaceMember.findUnique.mockResolvedValue(null);
+    await expect(service.update("owner-1", "workspace-1", "conversation-1", { assignedToId: "outsider" })).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.conversation.update).not.toHaveBeenCalled();
   });
 
   it("does not return conversations from another workspace", async () => {
