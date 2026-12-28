@@ -57,8 +57,9 @@ export interface Message {
   text: string;
   sender: "user" | "contact" | "bot" | "outgoing";
   timestamp?: string;
-  status?: "sent" | "delivered" | "read" | "failed";
+  status?: "queued" | "sent" | "delivered" | "read" | "failed";
   type?: string;
+  attachments?: Array<{ id: string; url: string; contentType: string; sizeBytes: number }>;
 }
 
 export interface Booking {

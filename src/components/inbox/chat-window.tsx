@@ -21,7 +21,7 @@ interface ChatWindowProps {
   messages: Message[];
   loading: boolean;
   error: string | null;
-  onSend: (text: string) => Promise<void>;
+  onSend: (text: string, files: File[]) => Promise<void>;
   onRetry?: () => void;
   onResolve?: () => void;
   onReopen?: () => void;

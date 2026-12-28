@@ -3,6 +3,7 @@ import { ConfigModule } from "@nestjs/config";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { APP_GUARD } from "@nestjs/core";
 import { AuthModule } from "./auth/auth.module";
+import { ConversationsModule } from "./conversations/conversations.module";
 import { HealthModule } from "./health/health.module";
 import { MediaModule } from "./media/media.module";
 import { MessagesModule } from "./messages/messages.module";
@@ -20,6 +21,7 @@ import { validateEnvironment } from "./config/validate-env";
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
     PrismaModule,
     WorkspacesModule,
+    ConversationsModule,
     MediaModule,
     MessagesModule,
     HealthModule,

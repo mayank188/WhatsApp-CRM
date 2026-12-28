@@ -215,7 +215,7 @@ export class ApiClient {
     return this.request<T>("POST", url, {
       ...options,
       ...(body !== undefined ? { body: isFormData ? body : JSON.stringify(body) } : {}),
-      ...(isFormData ? {} : { headers: { "Content-Type": "application/json" } as Record<string, string> }),
+      ...(isFormData ? {} : { headers: { ...(options.headers ?? {}), "Content-Type": "application/json" } as Record<string, string> }),
     });
   }
 

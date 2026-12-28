@@ -110,11 +110,12 @@ export default function InboxPage() {
     }
   }, [isMobile, toast]);
 
-  const handleSendMessage = useCallback(async (text: string) => {
+  const handleSendMessage = useCallback(async (text: string, files: File[]) => {
     if (!activeConversation) return;
     const input: SendMessageInput = {
       conversationId: activeConversation.id,
       text,
+      files,
     };
     try {
       const newMsg = await sendMessage(input);
@@ -126,9 +127,10 @@ export default function InboxPage() {
             : c
         )
       );
-    } catch {
-      setError("Failed to send message");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to send message");
       toast({ title: "Error", variant: "destructive", description: "Message failed to send" });
+      throw err;
     }
   }, [activeConversation, toast]);
 
