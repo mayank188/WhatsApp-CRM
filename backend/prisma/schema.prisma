@@ -1,0 +1,245 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  AGENT
+}
+
+enum ConversationType {
+  PERSONAL
+  BUSINESS
+}
+
+enum ConversationStatus {
+  OPEN
+  RESOLVED
+  ARCHIVED
+}
+
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+  SYSTEM
+}
+
+enum MessageStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum ChannelType {
+  WHATSAPP_CLOUD
+  NEXVORA
+}
+
+enum WebhookProcessingStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+}
+
+model User {
+  id              String            @id @default(cuid())
+  email           String            @unique
+  passwordHash    String
+  displayName     String
+  phone           String?           @unique
+  emailVerifiedAt DateTime?
+  disabledAt      DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  memberships     WorkspaceMember[]
+  personalLinks   ConversationParticipant[]
+  messages        Message[]         @relation("MessageSender")
+  refreshTokens   RefreshToken[]
+  auditEvents     AuditLog[]
+}
+
+model Workspace {
+  id          String            @id @default(cuid())
+  name        String
+  slug        String            @unique
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  members     WorkspaceMember[]
+  contacts    Contact[]
+  conversations Conversation[]
+  channels    ChannelConnection[]
+  media       MediaAsset[]
+  auditEvents AuditLog[]
+}
+
+model WorkspaceMember {
+  id          String        @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        WorkspaceRole @default(AGENT)
+  createdAt   DateTime      @default(now())
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+}
+
+model Contact {
+  id          String         @id @default(cuid())
+  workspaceId String
+  name        String
+  phone       String?
+  email       String?
+  notes       String?
+  tags        String[]       @default([])
+  optedOut    Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  conversations Conversation[]
+
+  @@index([workspaceId, name])
+  @@index([workspaceId, phone])
+}
+
+model Conversation {
+  id          String                @id @default(cuid())
+  type        ConversationType
+  status      ConversationStatus    @default(OPEN)
+  workspaceId String?
+  contactId   String?
+  subject     String?
+  lastMessageAt DateTime?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+  workspace   Workspace?            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contact     Contact?              @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  participants ConversationParticipant[]
+  messages    Message[]
+
+  @@index([workspaceId, status, lastMessageAt])
+  @@index([type, lastMessageAt])
+}
+
+model ConversationParticipant {
+  id             String       @id @default(cuid())
+  conversationId String
+  userId         String
+  joinedAt       DateTime     @default(now())
+  lastReadAt     DateTime?
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String          @id @default(cuid())
+  conversationId String
+  senderId       String?
+  direction      MessageDirection
+  status         MessageStatus   @default(QUEUED)
+  text           String?
+  externalId     String?
+  idempotencyKey String?
+  metadata       Json?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  conversation   Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User?           @relation("MessageSender", fields: [senderId], references: [id], onDelete: SetNull)
+  receipts       MessageReceipt[]
+
+  @@unique([conversationId, idempotencyKey])
+  @@unique([externalId])
+  @@index([conversationId, createdAt])
+}
+
+model MessageReceipt {
+  id        String        @id @default(cuid())
+  messageId String
+  status    MessageStatus
+  occurredAt DateTime     @default(now())
+  message   Message       @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId, occurredAt])
+}
+
+model ChannelConnection {
+  id                String      @id @default(cuid())
+  workspaceId       String
+  type              ChannelType
+  displayPhone      String?
+  phoneNumberId     String?     @unique
+  businessAccountId String?
+  accessTokenCiphertext String?
+  isActive          Boolean     @default(false)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  workspace         Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, type])
+}
+
+model MediaAsset {
+  id          String    @id @default(cuid())
+  workspaceId String
+  storageKey  String    @unique
+  contentType String
+  sizeBytes   Int
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+}
+
+model WebhookEvent {
+  id          String                   @id @default(cuid())
+  provider    String
+  externalId  String                   @unique
+  status      WebhookProcessingStatus  @default(RECEIVED)
+  payload     Json
+  attempts    Int                      @default(0)
+  lastError   String?
+  receivedAt  DateTime                 @default(now())
+  processedAt DateTime?
+
+  @@index([provider, status, receivedAt])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model AuditLog {
+  id          String    @id @default(cuid())
+  workspaceId String?
+  actorId     String?
+  action      String
+  entityType  String
+  entityId    String?
+  metadata    Json?
+  createdAt   DateTime  @default(now())
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  actor       User?      @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt])
+  @@index([actorId, createdAt])
+}
