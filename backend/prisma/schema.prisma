@@ -81,6 +81,7 @@ model Workspace {
   contacts    Contact[]
   conversations Conversation[]
   channels    ChannelConnection[]
+  campaigns   Campaign[]
   media       MediaAsset[]
   auditEvents AuditLog[]
 }
