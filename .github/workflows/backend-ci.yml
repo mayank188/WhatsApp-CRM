@@ -50,6 +50,14 @@ jobs:
         run: npm run prisma:generate
       - name: Apply migrations to a clean PostgreSQL database
         run: npm run prisma:deploy
+      - name: Create Prisma shadow database
+        run: createdb -h localhost -U nexvora nexvora_shadow
+        env:
+          PGPASSWORD: nexvora_ci
+      - name: Check migration history matches Prisma schema
+        run: npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url "$SHADOW_DATABASE_URL" --exit-code
+        env:
+          SHADOW_DATABASE_URL: postgresql://nexvora:nexvora_ci@localhost:5432/nexvora_shadow?schema=public
       - name: Type-check backend
         run: npx tsc --noEmit -p tsconfig.build.json
       - name: Build backend
