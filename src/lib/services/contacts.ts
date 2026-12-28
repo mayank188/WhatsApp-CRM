@@ -232,6 +232,7 @@ export async function getContactProfile(
   conversations: Conversation[];
   bookings: Booking[];
 }> {
+  if (hasBackend()) return (await apiClient.get<{ contact: Contact; conversations: Conversation[]; bookings: Booking[] }>(`/api/contacts/${encodeURIComponent(id)}/profile`, { headers: workspaceHeaders() })).data;
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
 
