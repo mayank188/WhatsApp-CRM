@@ -46,7 +46,7 @@ export function MessageBubble({ message, isLastInGroup = false }: MessageBubbleP
               ) : (
                 <a href={attachment.url} target="_blank" rel="noreferrer" className={cn("flex min-w-48 items-center gap-2 rounded-lg border p-3 underline", isOutgoing ? "border-white/30 text-white" : "border-border text-text")}>
                   <span aria-hidden="true">📄</span>
-                  <span className="min-w-0 flex-1 truncate">Document attachment</span>
+                  <span className="min-w-0 flex-1 truncate">{attachment.fileName || (isImage ? "Image attachment" : isVideo ? "Video attachment" : "Document attachment")}</span>
                   <span className="text-xs opacity-70">{Math.max(1, Math.round(attachment.sizeBytes / 1024))} KB</span>
                 </a>
               )}
