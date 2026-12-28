@@ -2,15 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
-import {
-  RefreshCw,
-  ArrowLeft,
-  ChevronRight,
-  type LucideIcon,
-} from "lucide-react";
+import { RefreshCw, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
-import { cn } from "@/lib/utils";
 import {
   getConversations,
   getConversation,
@@ -54,17 +48,20 @@ export default function InboxPage() {
     try {
       const data = await getConversations(filters);
       setConversations(data);
-      if (data.length > 0 && !activeConversation) {
-        setActiveConversation(data[0]);
-        if (isMobile) setMobileView("chat");
-      }
+      setActiveConversation((current) => {
+        const next = current && data.some((item) => item.id === current.id)
+          ? current
+          : data[0] ?? null;
+        if (isMobile && next && next.id !== current?.id) setMobileView("chat");
+        return next;
+      });
     } catch {
       setError("Failed to load conversations");
       toast({ title: "Error", variant: "destructive", description: "Unable to load conversations" });
     } finally {
       setConversationsLoading(false);
     }
-  }, [filters, activeConversation, toast, isMobile]);
+  }, [filters, toast, isMobile]);
 
   useEffect(() => {
     fetchConversations();
@@ -85,30 +82,49 @@ export default function InboxPage() {
     }
   }, [isMobile]);
 
-  const handleSelectConversation = useCallback(async (conv: Conversation) => {
+  const handleSelectConversation = useCallback((conv: Conversation) => {
     setActiveConversation(conv);
+    setError(null);
     if (isMobile) {
       setMobileView("chat");
       setCustomerDrawerOpen(false);
     }
+  }, [isMobile]);
+
+  useEffect(() => {
+    if (!activeConversation?.id) {
+      setMessages([]);
+      setMessagesLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    const conversationId = activeConversation.id;
+    setMessages([]);
     setMessagesLoading(true);
     setError(null);
-    try {
-      const convData = await getConversation(conv.id);
-      const msgData = await getMessages(conv.id);
-      setMessages(msgData);
-      if (convData) {
-        setConversations((prev) =>
-          prev.map((c) => (c.id === conv.id ? { ...c, ...convData } : c))
-        );
-      }
-    } catch {
-      setError("Failed to load conversation messages");
-      toast({ title: "Error", variant: "destructive", description: "Unable to load messages" });
-    } finally {
-      setMessagesLoading(false);
-    }
-  }, [isMobile, toast]);
+
+    Promise.all([getConversation(conversationId), getMessages(conversationId)])
+      .then(([conversation, loadedMessages]) => {
+        if (cancelled) return;
+        setMessages(loadedMessages);
+        if (conversation) {
+          setActiveConversation((current) => current?.id === conversationId ? { ...current, ...conversation } : current);
+          setConversations((current) => current.map((item) => item.id === conversationId ? { ...item, ...conversation } : item));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError("Failed to load conversation messages");
+          toast({ title: "Error", variant: "destructive", description: "Unable to load messages" });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setMessagesLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [activeConversation?.id, toast]);
 
   const handleSendMessage = useCallback(async (text: string, files: File[]) => {
     if (!activeConversation) return;
@@ -228,6 +244,8 @@ export default function InboxPage() {
     if (!activeConversation) return;
     try {
       await updateContactNotes(activeConversation.contactId, notes);
+      setConversations((prev) => prev.map((item) => item.id === activeConversation.id ? { ...item, notes } : item));
+      setActiveConversation((prev) => prev?.id === activeConversation.id ? { ...prev, notes } : prev);
       toast({ title: "Notes saved", description: "Contact notes have been updated" });
     } catch {
       toast({ title: "Error", variant: "destructive", description: "Failed to save notes" });
@@ -336,14 +354,12 @@ export default function InboxPage() {
       <div className="hidden lg:flex lg:w-96 flex-col border-l border-border bg-surface">
         <CustomerDetails
           conversation={activeConversation}
-          onAssign={() => {
-            toast({ title: "Assignment", description: "Assignment feature coming soon" });
-          }}
           onResolve={handleResolve}
           onReopen={handleReopen}
           onTakeOver={handleTakeOver}
           onReturnToBot={handleReturnToBot}
           onUpdateStage={handleUpdateStage}
+          onUpdateNotes={handleUpdateNotes}
           loading={messagesLoading || conversationsLoading}
         />
       </div>
@@ -370,9 +386,6 @@ export default function InboxPage() {
         {activeConversation && (
           <CustomerDetails
             conversation={activeConversation}
-            onAssign={() => {
-              toast({ title: "Assignment", description: "Assignment feature coming soon" });
-            }}
             onResolve={handleResolve}
             onReopen={handleReopen}
             onTakeOver={handleTakeOver}

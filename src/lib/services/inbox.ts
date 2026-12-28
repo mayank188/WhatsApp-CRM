@@ -3,8 +3,7 @@
  * and message reads/writes use the authenticated backend. Without a backend
  * URL, text messaging uses local mock data for UI development; attachments
  * deliberately fail rather than pretending to upload. Conversation workflow
- * actions (assignment, resolve, bot handoff and CRM fields) remain mock-only
- * until their backend endpoints are implemented.
+ * actions use workspace-scoped backend endpoints when the backend is configured.
  */
 
 import type { Conversation, Message } from "@/types";
@@ -65,7 +64,7 @@ async function mapApiMessage(raw: any): Promise<Message> {
 const MOCK_DELAY = 600;
 
 export interface ConversationFilters {
-  status?: "all" | "unread" | "resolved" | "bot" | "human" | "unassigned";
+  status?: "all" | "resolved" | "bot" | "human" | "unassigned";
   search?: string;
 }
 
@@ -97,10 +96,9 @@ export async function getConversations(
   filters: ConversationFilters = {}
 ): Promise<Conversation[]> {
   if (hasBackend()) {
-    if (filters.status === "unread") throw new Error("Unread filtering is not available on the connected backend yet.");
     const params = new URLSearchParams();
     if (filters.search) params.set("search", filters.search);
-    if (filters.status && filters.status !== "all" && filters.status !== "unread") params.set("status", filters.status);
+    if (filters.status && filters.status !== "all") params.set("status", filters.status);
     const response = await apiClient.get<any[]>(`/api/conversations${params.size ? `?${params.toString()}` : ""}`, { headers: workspaceHeaders() });
     return response.data.map((item) => ({ ...item, isOnline: false } as Conversation));
   }
@@ -119,9 +117,7 @@ export async function getConversations(
     );
   }
 
-  if (filters.status === "unread") {
-    filtered = filtered.filter((c) => (c.unreadCount ?? 0) > 0);
-  } else if (filters.status === "resolved") {
+  if (filters.status === "resolved") {
     filtered = filtered.filter((c) => c.status === "resolved");
   } else if (filters.status === "bot") {
     filtered = filtered.filter((c) => c.status === "bot");
