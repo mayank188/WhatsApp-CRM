@@ -9,70 +9,58 @@ interface MessageBubbleProps {
   showAvatar?: boolean;
 }
 
-export function MessageBubble({
-  message,
-  isLastInGroup = false,
-  showAvatar = true,
-}: MessageBubbleProps) {
+export function MessageBubble({ message, isLastInGroup = false }: MessageBubbleProps) {
   const isOutgoing = message.sender === "outgoing";
   const showStatus = isOutgoing && isLastInGroup;
-
-  const bubbleClass = cn(
-    "px-4 py-2.5 rounded-2xl text-sm shadow-sm inline-block max-w-[85%] break-words",
-    isOutgoing
-      ? "bg-primary text-white rounded-tl-sm rounded-tr-lg rounded-bl-lg ml-auto"
-      : "bg-surface text-text border border-border rounded-tr-sm rounded-tl-lg rounded-br-lg mr-auto"
-  );
-
   const statusIcon =
     message.status === "read" ? "✓✓" :
     message.status === "delivered" ? "✓" :
     message.status === "failed" ? "✗" :
-    "";
-
+    message.status === "queued" ? "◷" : "✓";
   const statusColor = cn(
-    "text-[10px] opacity-60",
+    "text-[10px] opacity-70",
     message.status === "read" ? "text-success" :
-    message.status === "failed" ? "text-danger" :
-    "text-text-muted"
+    message.status === "failed" ? "text-danger" : "text-text-muted"
   );
 
-  const retryButton = message.status === "failed" && isOutgoing ? (
-    <button
-      onClick={(e) => {
-        e.stopPropagation();
-        // Retry would be handled by parent
-      }}
-      className="ml-1 p-1 hover:text-text transition-colors"
-      aria-label="Retry sending message"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M1 4l2.286 2.286c-.263.373-.406.82-.406 1.286 0 1.191.794 2.263 1.947 2.627l-1.61 1.61c-.601-.257-1.2-.676-1.707-1.338A4 4 0 0 1 1 9.61c0-1.13.456-2.167 1.206-2.956L3.286 4z" />
-        <path d="M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9" />
-        <path d="M21 12l-1.286 1.286c.263-.373.406-.82.406-1.286 0-1.191-.794-2.263-1.947-2.627l1.61-1.61c.601.257 1.2.676 1.707 1.338A4 4 0 0 1 21 14.39c0 1.13-.456 2.167-1.206 2.956L19.714 20z" />
-      </svg>
-    </button>
-  ) : null;
-
   return (
-    <div
-      className={cn(
-        "flex flex-col mb-2",
-        isOutgoing ? "items-end" : "items-start"
-      )}
-    >
-      <div className={bubbleClass}>
-        <p className={isOutgoing ? "text-white" : "text-text"}>{message.text}</p>
+    <div className={cn("mb-2 flex flex-col", isOutgoing ? "items-end" : "items-start")}>
+      <div className={cn(
+        "inline-block max-w-[85%] break-words rounded-2xl px-3 py-2.5 text-sm shadow-sm",
+        isOutgoing ? "rounded-bl-lg rounded-tl-sm bg-primary text-white" : "rounded-br-lg rounded-tr-sm border border-border bg-surface text-text"
+      )}>
+        {message.attachments?.map((attachment) => {
+          const isImage = attachment.contentType.startsWith("image/");
+          const isVideo = attachment.contentType.startsWith("video/");
+          return (
+            <div key={attachment.id} className="mb-2 last:mb-0">
+              {isImage ? (
+                <a href={attachment.url} target="_blank" rel="noreferrer" aria-label="Open attached image">
+                  <img src={attachment.url} alt="Message attachment" className="max-h-72 max-w-full rounded-lg object-contain" />
+                </a>
+              ) : isVideo ? (
+                <video controls preload="metadata" className="max-h-72 max-w-full rounded-lg">
+                  <source src={attachment.url} type={attachment.contentType} />
+                  Your browser does not support video playback.
+                </video>
+              ) : (
+                <a href={attachment.url} target="_blank" rel="noreferrer" className={cn("flex min-w-48 items-center gap-2 rounded-lg border p-3 underline", isOutgoing ? "border-white/30 text-white" : "border-border text-text")}>
+                  <span aria-hidden="true">📄</span>
+                  <span className="min-w-0 flex-1 truncate">Document attachment</span>
+                  <span className="text-xs opacity-70">{Math.max(1, Math.round(attachment.sizeBytes / 1024))} KB</span>
+                </a>
+              )}
+            </div>
+          );
+        })}
+        {message.text && <p className={isOutgoing ? "whitespace-pre-wrap text-white" : "whitespace-pre-wrap text-text"}>{message.text}</p>}
         {showStatus && (
-          <div className="flex items-center gap-1 mt-1">
-            <span className={statusColor}>{statusIcon}</span>
-            {retryButton}
+          <div className="mt-1 flex items-center justify-end">
+            <span className={statusColor} title={message.status}>{statusIcon}</span>
           </div>
         )}
       </div>
-      <span className="text-[10px] opacity-60 mt-0.5">
-        {message.timestamp}
-      </span>
+      <span className="mt-0.5 text-[10px] opacity-60">{message.timestamp}</span>
     </div>
   );
 }
