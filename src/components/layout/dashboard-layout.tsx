@@ -53,6 +53,9 @@ export function DashboardLayout({ children, title, breadcrumb = [] }: DashboardL
               }
             }}
           />
+          <div className="border-b border-amber-200 bg-amber-50 px-6 py-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+            Demo mode: several CRM modules save changes only in this browser. Live WhatsApp delivery, template approval, and campaign sending require a connected Meta WhatsApp Cloud API backend.
+          </div>
           <main className="flex-1 overflow-y-auto bg-background p-6 md:p-8">{children}</main>
         </div>
       </div>
