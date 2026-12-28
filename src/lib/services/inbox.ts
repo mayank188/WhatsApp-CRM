@@ -1,29 +1,10 @@
 /**
- * Inbox API Service Layer
- *
- * This module defines the API contracts for the WhatsApp Inbox module.
- *
- * CURRENT STATUS: Backend API is not yet connected. All functions below
- * use isolated mock data from src/data/mockData.ts for development.
- *
- * When the backend is ready, replace the mock implementations with real
- * HTTP calls to the following endpoints:
- *
- *   GET    /api/conversations              - List conversations (with filters)
- *   GET    /api/conversations/:id          - Get a single conversation
- *   GET    /api/conversations/:id/messages - Get messages for a conversation
- *   POST   /api/conversations/:id/messages - Send a new message
- *   PATCH  /api/conversations/:id/assign   - Assign conversation to an agent
- *   PATCH  /api/conversations/:id/resolve  - Mark conversation as resolved
- *   PATCH  /api/conversations/:id/reopen   - Reopen a resolved conversation
- *   PATCH  /api/conversations/:id/take-over - Take over from bot
- *   PATCH  /api/conversations/:id/return-to-bot - Return to bot handling
- *   PATCH  /api/conversations/:id/lead-stage - Update lead stage
- *   PATCH  /api/conversations/:id/tags      - Update contact tags
- *   PATCH  /api/conversations/:id/notes     - Add/update contact notes
- *
- * Do NOT implement WhatsApp Cloud API integration here — that is owned by
- * the backend team. Do NOT use fake sending behavior in production.
+ * Inbox service. When NEXT_PUBLIC_API_BASE_URL is configured, conversation
+ * and message reads/writes use the authenticated backend. Without a backend
+ * URL, text messaging uses local mock data for UI development; attachments
+ * deliberately fail rather than pretending to upload. Conversation workflow
+ * actions (assignment, resolve, bot handoff and CRM fields) remain mock-only
+ * until their backend endpoints are implemented.
  */
 
 import type { Conversation, Message } from "@/types";
