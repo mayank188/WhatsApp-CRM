@@ -1,4 +1,4 @@
-import { IsInt, IsString, Max, Min, Matches } from "class-validator";
+import { IsIn, IsInt, IsString, Max, Min } from "class-validator";
 
 const ALLOWED_MEDIA_TYPES = [
   "image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "image/heic", "image/heif",
@@ -11,12 +11,9 @@ const ALLOWED_MEDIA_TYPES = [
   "text/plain", "text/csv",
 ];
 
-const escapedTypes = ALLOWED_MEDIA_TYPES.map((type) => type.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&"));
-const allowedMediaTypePattern = new RegExp(`^(?:${escapedTypes.join("|")})$`);
-
 export class CreateUploadDto {
   @IsString()
-  @Matches(allowedMediaTypePattern, { message: "Unsupported attachment type" })
+  @IsIn(ALLOWED_MEDIA_TYPES, { message: "Unsupported attachment type" })
   contentType!: string;
 
   @IsInt()
