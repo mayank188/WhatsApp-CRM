@@ -1,11 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import {
-  Phone,
-  Bell,
-  type LucideIcon,
-} from "lucide-react";
+import { useEffect, useRef } from "react";
+import { MessageCircle, Search, MoreVertical, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
@@ -36,28 +32,22 @@ export function ChatWindow({
   error,
   onSend,
   onRetry,
-  onResolve,
-  onReopen,
-  onTakeOver,
-  onReturnToBot,
 }: ChatWindowProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, conversation]);
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, conversation?.id]);
 
   if (loading) {
     return (
-      <div className="flex flex-col h-full p-8">
-        <div className="h-8 w-1/4 rounded-md bg-surface animate-skeleton mb-8" />
-        <div className="flex-1 overflow-y-auto space-y-4">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="max-w-[70%] flex flex-col items-end mb-4">
-              <Skeleton className="h-16 w-3/4 rounded-2xl mb-2" />
-              <Skeleton className="h-4 w-1/2 rounded-md" />
-            </div>
-          ))}
+      <div className="flex h-full flex-col p-6">
+        <div className="mb-8 flex items-center gap-3">
+          <Skeleton className="h-11 w-11 rounded-full" />
+          <div className="space-y-2"><Skeleton className="h-4 w-40" /><Skeleton className="h-3 w-24" /></div>
+        </div>
+        <div className="flex-1 space-y-5">
+          {[0, 1, 2, 3, 4].map((index) => <div key={index} className={cn("flex", index % 2 ? "justify-end" : "justify-start")}><Skeleton className="h-14 w-2/5 rounded-2xl" /></div>)}
         </div>
       </div>
     );
@@ -65,16 +55,12 @@ export function ChatWindow({
 
   if (error) {
     return (
-      <div className="flex flex-col h-full p-8">
+      <div className="flex h-full flex-col items-center justify-center p-8">
         <EmptyState
-          icon={<Bell className="w-16 h-16 text-danger mb-4" />}
+          icon={<MessageCircle className="mb-4 h-14 w-14 text-danger" />}
           title="Unable to load messages"
           description={error}
-          action={
-            <Button variant="destructive" onClick={onRetry} disabled={!onRetry}>
-              Try again
-            </Button>
-          }
+          action={<Button variant="outline" onClick={onRetry} disabled={!onRetry}>Try again</Button>}
         />
       </div>
     );
@@ -82,89 +68,69 @@ export function ChatWindow({
 
   if (!conversation) {
     return (
-      <div className="flex flex-col h-full items-center justify-center p-8 text-center">
-        <EmptyState
-          icon={<Phone className="w-16 h-16 text-text-light mb-4" />}
-          title="Select a conversation"
-          description="Choose a conversation from the list to start messaging."
-        />
+      <div className="flex h-full flex-col items-center justify-center bg-surface/40 p-8 text-center">
+        <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-primary/10">
+          <MessageCircle className="h-9 w-9 text-primary" />
+        </div>
+        <h2 className="text-lg font-semibold text-text">Your Nexvora inbox</h2>
+        <p className="mt-2 max-w-sm text-sm text-text-muted">Select a conversation to read messages and reply to your customers.</p>
+        <div className="mt-5 flex items-center gap-2 text-xs text-text-muted"><ShieldCheck className="h-4 w-4" /> Team conversations in one shared workspace</div>
       </div>
     );
   }
 
+  const handlingLabel = conversation.status === "bot" ? "Bot is handling this chat" : conversation.status === "human" ? "Team member is handling this chat" : conversation.status === "resolved" ? "Resolved conversation" : "WhatsApp conversation";
+
   return (
-    <div className="flex flex-col h-full border-r border-border bg-background">
-      {/* Chat Header */}
-      <div className="p-4 border-b border-border bg-surface flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="relative w-10 h-10 flex-shrink-0">
-            <Avatar
-              src={conversation.contactAvatar}
-              alt={conversation.contactName}
-              className="w-full h-full"
-            />
-            {conversation.isOnline && (
-              <div className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-success border-2 border-surface" />
-            )}
-          </div>
-          <div>
-            <h3 className="font-semibold text-text">{conversation.contactName}</h3>
-            <p className="text-xs text-text-muted flex items-center gap-1">
-              <span
-                className={cn(
-                  "w-2 h-2 rounded-full shrink-0",
-                  conversation.isOnline ? "bg-success" : "bg-text-muted"
-                )}
-              />
-              {conversation.isOnline ? "Online" : "Offline"}
-            </p>
+    <div className="flex h-full min-h-0 flex-col bg-background">
+      <header className="z-10 flex min-h-[72px] items-center justify-between border-b border-border bg-surface px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar src={conversation.contactAvatar} alt={conversation.contactName} className="h-11 w-11 shrink-0" />
+          <div className="min-w-0">
+            <h3 className="truncate text-sm font-semibold text-text">{conversation.contactName}</h3>
+            <p className="mt-0.5 truncate text-xs text-text-muted">{conversation.phone || handlingLabel}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge
-            variant={conversation.status === "bot" ? "warning" : "default"}
-            className="text-[10px] px-2 py-1"
-          >
-            {conversation.status === "bot" ? "Bot" : "Human"}
+        <div className="flex items-center gap-1.5">
+          <Badge variant={conversation.status === "bot" ? "warning" : conversation.status === "resolved" ? "secondary" : "outline"} className="hidden sm:inline-flex">
+            {conversation.status === "bot" ? "Bot" : conversation.status === "human" ? "Human" : conversation.status === "resolved" ? "Resolved" : "Open"}
           </Badge>
-          <button
-            className="p-2 rounded-md hover:bg-surface-hover text-text-muted transition-colors"
-            aria-label="More options"
-          >
-            <Bell className="w-4 h-4" />
+          <button type="button" aria-label="Search in conversation" className="rounded-full p-2 text-text-muted transition-colors hover:bg-surface-hover hover:text-text">
+            <Search className="h-4 w-4" />
+          </button>
+          <button type="button" aria-label="More conversation options" className="rounded-full p-2 text-text-muted transition-colors hover:bg-surface-hover hover:text-text">
+            <MoreVertical className="h-4 w-4" />
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {messages.length === 0 && (
-          <div className="flex flex-col items-center justify-center h-full text-center text-text-muted">
-            <Phone className="w-12 h-12 mb-2 opacity-50" />
-            <p>No messages yet</p>
-            <p className="text-xs mt-1">Start the conversation by sending a message.</p>
+      <div className="relative min-h-0 flex-1 overflow-y-auto bg-[#efeae2] px-3 py-5 dark:bg-slate-900 sm:px-6">
+        <div className="pointer-events-none absolute inset-0 opacity-[0.16]" style={{ backgroundImage: "radial-gradient(#a9a39a 0.7px, transparent 0.7px)", backgroundSize: "16px 16px" }} />
+        <div className="relative mx-auto flex min-h-full max-w-4xl flex-col justify-end">
+          <div className="mx-auto mb-5 max-w-[90%] rounded-lg bg-white/80 px-3 py-2 text-center text-[11px] leading-relaxed text-slate-600 shadow-sm dark:bg-slate-800/90 dark:text-slate-300">
+            Messages are shown from this Nexvora workspace. {handlingLabel}.
           </div>
-        )}
-        {messages.map((msg, i) => (
-          <MessageBubble
-            key={msg.id}
-            message={msg}
-            isLastInGroup={
-              i === messages.length - 1 ||
-              messages[i + 1].sender !== msg.sender
-            }
-            showAvatar
-          />
-        ))}
-        <div ref={messagesEndRef} />
+          {messages.length === 0 ? (
+            <div className="mx-auto my-auto rounded-xl bg-white/85 px-5 py-4 text-center text-sm text-slate-600 shadow-sm dark:bg-slate-800/90 dark:text-slate-300">
+              No messages in this conversation yet.
+            </div>
+          ) : (
+            messages.map((message, index) => (
+              <MessageBubble
+                key={message.id}
+                message={message}
+                isLastInGroup={index === messages.length - 1 || messages[index + 1].sender !== message.sender}
+              />
+            ))
+          )}
+          <div ref={messagesEndRef} />
+        </div>
       </div>
 
-      {/* Composer */}
-      <MessageComposer
-        conversationId={conversation.id}
-        onSend={onSend}
-        disabled={!conversation}
-      />
+      <div className="border-t border-border bg-surface px-2 py-2 sm:px-4">
+        <MessageComposer conversationId={conversation.id} onSend={onSend} disabled={conversation.status === "resolved"} />
+        {conversation.status === "resolved" && <p className="pb-1 text-center text-[11px] text-text-muted">Reopen this conversation before sending a reply.</p>}
+      </div>
     </div>
   );
 }
