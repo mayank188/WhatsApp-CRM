@@ -316,7 +316,7 @@ export async function bulkUpdateContacts(
 }
 
 export async function bulkDeleteContacts(ids: string[]): Promise<void> {
-  if (hasBackend()) { await apiClient.request("DELETE", "/api/contacts/bulk", { headers: workspaceHeaders(), body: JSON.stringify({ ids }) }); return; }
+  if (hasBackend()) { await apiClient.request("DELETE", "/api/contacts/bulk", { headers: { ...workspaceHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ ids }) }); return; }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
   mockContacts = mockContacts.filter((c) => !ids.includes(c.id));
