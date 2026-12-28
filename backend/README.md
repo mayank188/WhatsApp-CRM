@@ -64,3 +64,17 @@ Configure these backend runtime variables in the hosting provider's secret/envir
 Keep the object-storage bucket private. Configure its CORS policy for the exact frontend origin, the `PUT` method, and the `Content-Type` header. Never put storage credentials in frontend environment variables. Set the frontend's `NEXT_PUBLIC_API_BASE_URL` to the deployed API origin (without an extra `/api` suffix; the client uses the API prefix).
 
 The API's liveness endpoint is `GET /api/health`; its readiness endpoint is `GET /api/health/ready` and verifies the PostgreSQL connection. A successful health check does not prove object storage is configured; verify upload creation, browser PUT, upload completion, and download separately after provisioning storage.
+
+
+## Campaign API
+
+Campaign metadata and recipient delivery-report records are persisted in PostgreSQL and scoped to the authenticated workspace. All routes require a bearer access token and `x-workspace-id`.
+
+- `GET /api/broadcasts` — paginated campaign list; optional `status` and `search`.
+- `POST /api/broadcasts` — create a draft or future-scheduled campaign with a template ID and audience filters.
+- `GET /api/broadcasts/:id` — campaign details.
+- `GET /api/broadcasts/:id/report` — persisted recipient status counts.
+- `POST /api/broadcasts/:id/send` — guarded send preflight. It returns a conflict unless an active WhatsApp Cloud API channel is configured; even with channel credentials present, actual bulk delivery remains disabled until the provider sender and token decryption path are implemented. It never reports a campaign as sent or changes its state without provider acceptance.
+- `DELETE /api/broadcasts/:id` — delete a draft only.
+
+Audience filters are stored at campaign creation. Recipient rows and webhook-driven status updates are not yet populated by a delivery worker. Do not treat campaign creation or send preflight as message delivery.

@@ -81,6 +81,7 @@ model Workspace {
   contacts    Contact[]
   conversations Conversation[]
   channels    ChannelConnection[]
+  campaigns   Campaign[]
   media       MediaAsset[]
   auditEvents AuditLog[]
 }
@@ -258,4 +259,68 @@ model AuditLog {
 
   @@index([workspaceId, createdAt])
   @@index([actorId, createdAt])
+}
+
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  QUEUED
+  SENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum CampaignRecipientStatus {
+  PENDING
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  SKIPPED
+}
+
+model Campaign {
+  id             String           @id @default(cuid())
+  workspaceId    String
+  createdById    String
+  name           String
+  description    String?
+  templateId     String
+  audienceFilter Json
+  scheduledAt    DateTime?
+  status         CampaignStatus   @default(DRAFT)
+  totalRecipients Int             @default(0)
+  sentCount      Int              @default(0)
+  deliveredCount Int              @default(0)
+  readCount      Int              @default(0)
+  failedCount    Int              @default(0)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  workspace      Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  recipients     CampaignRecipient[]
+
+  @@index([workspaceId, status, createdAt])
+}
+
+model CampaignRecipient {
+  id          String                  @id @default(cuid())
+  campaignId  String
+  contactId   String
+  phone       String
+  status      CampaignRecipientStatus @default(PENDING)
+  externalId  String?                 @unique
+  errorCode   String?
+  errorMessage String?
+  sentAt      DateTime?
+  deliveredAt DateTime?
+  readAt      DateTime?
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+  campaign    Campaign                @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, contactId])
+  @@index([campaignId, status])
 }
