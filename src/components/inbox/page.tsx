@@ -127,9 +127,10 @@ export default function InboxPage() {
             : c
         )
       );
-    } catch {
-      setError("Failed to send message");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to send message");
       toast({ title: "Error", variant: "destructive", description: "Message failed to send" });
+      throw err;
     }
   }, [activeConversation, toast]);
 
