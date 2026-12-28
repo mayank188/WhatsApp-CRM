@@ -117,9 +117,7 @@ export async function getConversations(
     );
   }
 
-  if (filters.status === "unread") {
-    filtered = filtered.filter((c) => (c.unreadCount ?? 0) > 0);
-  } else if (filters.status === "resolved") {
+  if (filters.status === "resolved") {
     filtered = filtered.filter((c) => c.status === "resolved");
   } else if (filters.status === "bot") {
     filtered = filtered.filter((c) => c.status === "bot");
