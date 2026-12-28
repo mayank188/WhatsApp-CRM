@@ -142,6 +142,7 @@ model Conversation {
   messages    Message[]
 
   @@index([workspaceId, status, lastMessageAt])
+  @@index([workspaceId, assignedToId])
   @@index([type, lastMessageAt])
 }
 
