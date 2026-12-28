@@ -6,32 +6,32 @@ NestJS modular-monolith backend foundation for Nexvora Messaging.
 
 - Node.js 20.11+
 - npm
-- Docker (for the local PostgreSQL service)
+- PostgreSQL
 
 ## Local setup
 
 1. Copy `.env.example` to `.env` and replace `JWT_ACCESS_SECRET` with a random secret of at least 32 characters.
-2. Start PostgreSQL from this directory: `docker compose up -d`.
+2. Configure PostgreSQL and S3-compatible object storage using the environment variables below.
 3. Install dependencies: `npm install`.
 4. Generate Prisma Client: `npm run prisma:generate`.
-5. Create the first local migration: `npm run prisma:migrate -- --name init`.
+5. Apply database migrations: `npm run prisma:deploy`.
 6. Start the API: `npm run start:dev`.
 
-The API listens on port 4000 by default and uses the `/api` prefix to match the existing frontend service routes. Set `API_PREFIX` explicitly if a different prefix is required.
+The API listens on port 4000 by default and uses the `/api` prefix.
 
-## Initial endpoints
+## Media upload API
 
-- `GET /api/health` — process liveness.
-- `GET /api/health/ready` — database readiness.
-- `POST /api/auth/register` — create a user and initial workspace.
-- `POST /api/auth/login` — authenticate and receive a short-lived bearer access token plus the frontend-compatible user/business response.
-- `GET /api/auth/session` — return the authenticated user's current session.
-- `POST /api/auth/logout` — acknowledge client logout. Access tokens remain valid until their short expiry; server-side revocation is not implemented yet.
+All media endpoints require a bearer access token and an `x-workspace-id` header.
 
-## Security and implementation status
+- `POST /api/media/uploads` — body: `{ "fileName": "photo.jpg", "contentType": "image/jpeg", "sizeBytes": 12345 }`. Returns a five-minute presigned PUT URL and asset ID. Upload the file bytes directly to that URL with the exact `Content-Type`.
+- `GET /api/media/:assetId/download` — returns a five-minute signed download URL after verifying workspace membership.
 
-This is an initial backend foundation, not a production-ready messaging service. It includes request validation, Helmet, credentialed CORS allowlisting, global rate limiting, bcrypt password hashing, and signed short-lived access tokens.
+Allowed types: JPEG, PNG, WebP, GIF, MP4, QuickTime, WebM, PDF, DOC, DOCX, XLSX and plain text. Maximum size: 25 MB.
 
-Before production, implement secure refresh-token rotation using HttpOnly cookies, password reset and email verification, workspace-scoped authorization on every business resource, encrypted channel credential storage, WhatsApp Cloud API webhook signature verification and idempotent processing, outbound message queues/retries, media storage, realtime delivery, audit coverage, and automated integration/e2e tests.
+## Phase 2 scope and limitations
+
+Workspace membership is checked before media access. The storage bucket must remain private; clients receive short-lived signed URLs only. Configure CORS on the bucket to allow the deployed web origin and PUT requests with the Content-Type header.
+
+This phase establishes secure media upload/download infrastructure. It does not yet deliver media through WhatsApp Cloud API or persist a media attachment on a message. That requires the next messaging integration slice, Meta credentials, and a configured public backend URL/webhook. Do not represent a successful object upload as a delivered WhatsApp message.
 
 Never commit real credentials or production environment files.
