@@ -24,7 +24,7 @@ export class AuthService {
       { sub: user.id, email: user.email },
       {
         secret: this.config.getOrThrow<string>("JWT_ACCESS_SECRET"),
-        expiresIn: this.config.get<string>("JWT_ACCESS_TTL") ?? "15m",
+        expiresIn: (this.config.get<string>("JWT_ACCESS_TTL") ?? "15m") as any,
       },
     );
   }
