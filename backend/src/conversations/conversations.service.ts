@@ -18,11 +18,14 @@ export class ConversationsService {
   async list(userId: string, workspaceId: string, filters: { search?: string; status?: string }) {
     await this.assertWorkspace(userId, workspaceId);
     const status = filters.status === "resolved" ? "RESOLVED" : filters.status === "active" ? "OPEN" : undefined;
+    const automationMode = filters.status === "bot" ? "BOT" : filters.status === "human" ? "HUMAN" : undefined;
     const search = filters.search?.trim();
     const conversations = await this.prisma.conversation.findMany({
       where: {
         workspaceId,
         ...(status ? { status } : {}),
+        ...(automationMode ? { automationMode } : {}),
+        ...(filters.status === "unassigned" ? { assignedToId: null } : {}),
         ...(search ? {
           contact: {
             is: {
