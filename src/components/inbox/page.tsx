@@ -110,11 +110,12 @@ export default function InboxPage() {
     }
   }, [isMobile, toast]);
 
-  const handleSendMessage = useCallback(async (text: string) => {
+  const handleSendMessage = useCallback(async (text: string, files: File[]) => {
     if (!activeConversation) return;
     const input: SendMessageInput = {
       conversationId: activeConversation.id,
       text,
+      files,
     };
     try {
       const newMsg = await sendMessage(input);
