@@ -22,6 +22,7 @@
  */
 
 import type { Booking, Service } from "@/types";
+import { readMockData, writeMockData } from "./mock-store";
 
 const MOCK_DELAY = 600;
 
@@ -96,8 +97,8 @@ let mockServices: Service[] = [];
 function initMockData() {
   if (mockBookings.length > 0) return;
   const { bookings, services } = require("@/data/mockData");
-  mockBookings = [...bookings];
-  mockServices = [...services];
+  mockBookings = readMockData("bookings", [...bookings]);
+  mockServices = readMockData("services", [...services]);
 }
 
 /* ------------------------------------------------------------------ */
@@ -197,6 +198,7 @@ export async function createBooking(
   };
 
   mockBookings.push(newBooking);
+  writeMockData("bookings", mockBookings);
   return newBooking;
 }
 
@@ -212,6 +214,7 @@ export async function updateBooking(
 
   const updated: Booking = { ...mockBookings[idx], ...input };
   mockBookings[idx] = updated;
+  writeMockData("bookings", mockBookings);
   return updated;
 }
 
@@ -219,7 +222,7 @@ export async function cancelBooking(id: string): Promise<void> {
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const booking = mockBookings.find((b) => b.id === id);
-  if (booking) booking.status = "cancelled";
+  if (booking) { booking.status = "cancelled"; writeMockData("bookings", mockBookings); }
 }
 
 export async function rescheduleBooking(
@@ -246,13 +249,14 @@ export async function rescheduleBooking(
   booking.date = date;
   booking.time = time;
   booking.status = "upcoming";
+  writeMockData("bookings", mockBookings);
 }
 
 export async function completeBooking(id: string): Promise<void> {
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const booking = mockBookings.find((b) => b.id === id);
-  if (booking) booking.status = "completed";
+  if (booking) { booking.status = "completed"; writeMockData("bookings", mockBookings); }
 }
 
 export async function getAvailability(
