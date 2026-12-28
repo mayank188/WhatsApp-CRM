@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { MessageCircle, Search, MoreVertical, ShieldCheck } from "lucide-react";
+import { MessageCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
@@ -95,12 +95,6 @@ export function ChatWindow({
           <Badge variant={conversation.status === "bot" ? "warning" : conversation.status === "resolved" ? "secondary" : "outline"} className="hidden sm:inline-flex">
             {conversation.status === "bot" ? "Bot" : conversation.status === "human" ? "Human" : conversation.status === "resolved" ? "Resolved" : "Open"}
           </Badge>
-          <button type="button" aria-label="Search in conversation" className="rounded-full p-2 text-text-muted transition-colors hover:bg-surface-hover hover:text-text">
-            <Search className="h-4 w-4" />
-          </button>
-          <button type="button" aria-label="More conversation options" className="rounded-full p-2 text-text-muted transition-colors hover:bg-surface-hover hover:text-text">
-            <MoreVertical className="h-4 w-4" />
-          </button>
         </div>
       </header>
 
