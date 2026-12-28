@@ -206,6 +206,7 @@ export async function deleteTemplate(id: string): Promise<void> {
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   mockTemplates = mockTemplates.filter((t) => t.id !== id);
   writeMockData("templates", mockTemplates);
+  writeMockData("templates", mockTemplates);
 }
 
 export async function submitTemplateForApproval(
@@ -223,6 +224,7 @@ export async function submitTemplateForApproval(
     lastUpdated: new Date().toISOString(),
   };
   mockTemplates[idx] = updated;
+  writeMockData("templates", mockTemplates);
   return updated;
 }
 
