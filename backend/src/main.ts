@@ -5,7 +5,7 @@ import { AppModule } from "./app.module";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
-  const prefix = process.env.API_PREFIX ?? "api/v1";
+  const prefix = process.env.API_PREFIX ?? "api";
 
   app.use(helmet());
   app.setGlobalPrefix(prefix);
