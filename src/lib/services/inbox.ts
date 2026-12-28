@@ -3,8 +3,7 @@
  * and message reads/writes use the authenticated backend. Without a backend
  * URL, text messaging uses local mock data for UI development; attachments
  * deliberately fail rather than pretending to upload. Conversation workflow
- * actions (assignment, resolve, bot handoff and CRM fields) remain mock-only
- * until their backend endpoints are implemented.
+ * actions use workspace-scoped backend endpoints when the backend is configured.
  */
 
 import type { Conversation, Message } from "@/types";
