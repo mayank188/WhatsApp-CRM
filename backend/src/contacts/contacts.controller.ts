@@ -65,9 +65,4 @@ export class ContactsController {
   bulkUpdate(@Req() req: AuthenticatedRequest, @Headers("x-workspace-id") workspaceId: string, @Body() input: BulkContactDto) {
     return this.contacts.bulkUpdate(req.user.userId, workspaceId, input);
   }
-
-  @Delete("bulk")
-  bulkDelete(@Req() req: AuthenticatedRequest, @Headers("x-workspace-id") workspaceId: string, @Body() input: BulkContactDto) {
-    return this.contacts.bulkDelete(req.user.userId, workspaceId, input.ids);
-  }
 }
