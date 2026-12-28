@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { MessageCircle, ShieldCheck } from "lucide-react";
+import { MessageCircle, ShieldCheck, Bot, UserRound, CheckCircle2, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
@@ -32,6 +32,10 @@ export function ChatWindow({
   error,
   onSend,
   onRetry,
+  onResolve,
+  onReopen,
+  onTakeOver,
+  onReturnToBot,
 }: ChatWindowProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -83,18 +87,36 @@ export function ChatWindow({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
-      <header className="z-10 flex min-h-[72px] items-center justify-between border-b border-border bg-surface px-4 py-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <Avatar src={conversation.contactAvatar} alt={conversation.contactName} className="h-11 w-11 shrink-0" />
+      <header className="z-10 flex min-h-[72px] flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2 sm:px-4">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <Avatar src={conversation.contactAvatar} alt={conversation.contactName} className="h-10 w-10 shrink-0 sm:h-11 sm:w-11" />
           <div className="min-w-0">
             <h3 className="truncate text-sm font-semibold text-text">{conversation.contactName}</h3>
             <p className="mt-0.5 truncate text-xs text-text-muted">{conversation.phone || handlingLabel}</p>
           </div>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           <Badge variant={conversation.status === "bot" ? "warning" : conversation.status === "resolved" ? "secondary" : "outline"} className="hidden sm:inline-flex">
             {conversation.status === "bot" ? "Bot" : conversation.status === "human" ? "Human" : conversation.status === "resolved" ? "Resolved" : "Open"}
           </Badge>
+          {conversation.status === "resolved" ? (
+            <Button type="button" variant="outline" size="sm" onClick={onReopen} className="h-8 px-2 text-xs sm:px-3" disabled={!onReopen}>
+              <RotateCcw className="mr-1 h-3.5 w-3.5" /><span>Reopen</span>
+            </Button>
+          ) : (
+            <Button type="button" variant="outline" size="sm" onClick={onResolve} className="h-8 px-2 text-xs sm:px-3" disabled={!onResolve}>
+              <CheckCircle2 className="mr-1 h-3.5 w-3.5" /><span>Resolve</span>
+            </Button>
+          )}
+          {conversation.status === "bot" ? (
+            <Button type="button" variant="outline" size="sm" onClick={onTakeOver} className="h-8 px-2 text-xs sm:px-3" disabled={!onTakeOver}>
+              <UserRound className="mr-1 h-3.5 w-3.5" /><span className="hidden sm:inline">Take over</span>
+            </Button>
+          ) : conversation.status === "human" ? (
+            <Button type="button" variant="outline" size="sm" onClick={onReturnToBot} className="h-8 px-2 text-xs sm:px-3" disabled={!onReturnToBot}>
+              <Bot className="mr-1 h-3.5 w-3.5" /><span className="hidden sm:inline">Bot</span>
+            </Button>
+          ) : null}
         </div>
       </header>
 
