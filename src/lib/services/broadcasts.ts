@@ -97,11 +97,13 @@ export interface AudiencePreview {
 /* ------------------------------------------------------------------ */
 
 let mockBroadcasts: Broadcast[] = [];
+let mockBroadcastsLoaded = false;
 
 function initMockData() {
-  if (mockBroadcasts.length > 0) return;
+  if (mockBroadcastsLoaded) return;
   const { broadcasts } = require("@/data/mockData");
   mockBroadcasts = readMockData("broadcasts", [...broadcasts]);
+  mockBroadcastsLoaded = true;
 }
 
 /* ------------------------------------------------------------------ */
