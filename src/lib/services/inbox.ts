@@ -99,7 +99,7 @@ export async function getConversations(
   if (hasBackend()) {
     const params = new URLSearchParams();
     if (filters.search) params.set("search", filters.search);
-    if (filters.status && filters.status !== "all" && filters.status !== "unread" && filters.status !== "bot" && filters.status !== "human" && filters.status !== "unassigned") params.set("status", filters.status);
+    if (filters.status && filters.status !== "all" && filters.status !== "unread") params.set("status", filters.status);
     const response = await apiClient.get<any[]>(`/api/conversations${params.size ? `?${params.toString()}` : ""}`, { headers: workspaceHeaders() });
     return response.data.map((item) => ({ ...item, isOnline: false } as Conversation));
   }
@@ -290,7 +290,12 @@ export async function updateLeadStage(
   conversationId: string,
   leadStage: string
 ): Promise<void> {
-  if (hasBackend()) { await apiClient.patch(`/api/contacts/${encodeURIComponent((await getConversation(conversationId))?.contactId ?? "")}`, { stage: leadStage }, { headers: workspaceHeaders() }); return; }
+  if (hasBackend()) {
+    const conversation = await getConversation(conversationId);
+    if (!conversation?.contactId) throw new Error("The conversation has no linked contact to update.");
+    await apiClient.patch(`/api/contacts/${encodeURIComponent(conversation.contactId)}`, { stage: leadStage }, { headers: workspaceHeaders() });
+    return;
+  }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const conv = mockConversations.find((c) => c.id === conversationId);
