@@ -5,6 +5,7 @@ import { APP_GUARD } from "@nestjs/core";
 import { AuthModule } from "./auth/auth.module";
 import { ConversationsModule } from "./conversations/conversations.module";
 import { ContactsModule } from "./contacts/contacts.module";
+import { CampaignsModule } from "./campaigns/campaigns.module";
 import { HealthModule } from "./health/health.module";
 import { MediaModule } from "./media/media.module";
 import { MessagesModule } from "./messages/messages.module";
@@ -24,6 +25,7 @@ import { validateEnvironment } from "./config/validate-env";
     WorkspacesModule,
     ConversationsModule,
     ContactsModule,
+    CampaignsModule,
     MediaModule,
     MessagesModule,
     HealthModule,
