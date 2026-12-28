@@ -31,6 +31,11 @@ export class ContactsController {
     });
   }
 
+  @Get(":id/profile")
+  profile(@Req() req: AuthenticatedRequest, @Headers("x-workspace-id") workspaceId: string, @Param("id") id: string) {
+    return this.contacts.profile(req.user.userId, workspaceId, id);
+  }
+
   @Get(":id")
   get(@Req() req: AuthenticatedRequest, @Headers("x-workspace-id") workspaceId: string, @Param("id") id: string) {
     return this.contacts.get(req.user.userId, workspaceId, id);
