@@ -14,6 +14,7 @@
 
 import type { DashboardStats } from "@/types";
 import { apiClient } from "@/lib/api/client";
+import { readMockData } from "./mock-store";
 
 const MOCK_DELAY = 600;
 
@@ -27,7 +28,18 @@ function loadMockStats(): DashboardStats {
     cachedStats = { ...dashboardStats };
     mockStatsLoaded = true;
   }
-  return { ...cachedStats! };
+  const defaults = require("@/data/mockData");
+  const contacts = readMockData<any[]>("contacts", [...defaults.contacts]);
+  const bookings = readMockData<any[]>("bookings", [...defaults.bookings]);
+  const conversations = readMockData<any[]>("conversations", [...defaults.conversations]);
+  const messages = readMockData<Record<string, any[]>>("messages", {});
+  const messagesSent = Object.values(messages).flat().filter((message) => message.sender === "outgoing").length;
+  return {
+    newLeads: contacts.filter((contact) => String(contact.stage ?? "").toLowerCase() === "new").length,
+    totalLeads: contacts.length,
+    upcomingBookings: bookings.filter((booking) => booking.status === "upcoming").length,
+    messagesSent: messagesSent || conversations.reduce((total, conversation) => total + (conversation.lastMessage ? 1 : 0), 0),
+  };
 }
 
 /**
