@@ -217,8 +217,10 @@ export async function getContactProfile(
   const contact = mockContacts.find((c) => c.id === id);
   if (!contact) return { contact: null as any, conversations: [], bookings: [] };
 
-  const { conversations, bookings } = require("@/data/mockData");
-  const contactConversations = (conversations as Conversation[]).filter(
+  const defaults = require("@/data/mockData");
+  const conversations = readMockData<Conversation[]>("conversations", [...defaults.conversations]);
+  const bookings = readMockData<Booking[]>("bookings", [...defaults.bookings]);
+  const contactConversations = conversations.filter(
     (c: Conversation) => c.contactId === id
   );
   const contactBookings = (bookings as Booking[]).filter((b: Booking) => b.contactId === id);
@@ -423,8 +425,9 @@ export async function getContactConversations(
 ): Promise<Conversation[]> {
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
-  const { conversations } = require("@/data/mockData");
-  return (conversations as Conversation[]).filter((c: Conversation) => c.contactId === contactId);
+  const defaults = require("@/data/mockData");
+  const conversations = readMockData<Conversation[]>("conversations", [...defaults.conversations]);
+  return conversations.filter((c: Conversation) => c.contactId === contactId);
 }
 
 export async function getContactBookings(
@@ -432,6 +435,7 @@ export async function getContactBookings(
 ): Promise<Booking[]> {
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
-  const { bookings } = require("@/data/mockData");
-  return (bookings as Booking[]).filter((b: Booking) => b.contactId === contactId || (b as any).contact === contactId);
+  const defaults = require("@/data/mockData");
+  const bookings = readMockData<Booking[]>("bookings", [...defaults.bookings]);
+  return bookings.filter((b: Booking) => b.contactId === contactId || (b as any).contact === contactId);
 }
