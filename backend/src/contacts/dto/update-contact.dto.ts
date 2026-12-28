@@ -1,4 +1,33 @@
-import { PartialType } from "@nestjs/mapped-types";
-import { CreateContactDto } from "./create-contact.dto";
+import { IsArray, IsEmail, IsOptional, IsString, MaxLength } from "class-validator";
 
-export class UpdateContactDto extends PartialType(CreateContactDto) {}
+export class UpdateContactDto {
+  @IsOptional() @IsString() @MaxLength(160)
+  name?: string;
+
+  @IsOptional() @IsString() @MaxLength(40)
+  phone?: string;
+
+  @IsOptional() @IsEmail() @MaxLength(254)
+  email?: string;
+
+  @IsOptional() @IsString() @MaxLength(80)
+  source?: string;
+
+  @IsOptional() @IsString() @MaxLength(80)
+  stage?: string;
+
+  @IsOptional() @IsString() @MaxLength(160)
+  assignedTo?: string;
+
+  @IsOptional() @IsString() @MaxLength(5000)
+  notes?: string;
+
+  @IsOptional() @IsArray() @IsString({ each: true })
+  tags?: string[];
+
+  @IsOptional()
+  customFields?: Record<string, unknown>;
+
+  @IsOptional() @IsString()
+  followUpDate?: string;
+}
