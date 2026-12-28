@@ -41,7 +41,7 @@ function workspaceHeaders(): Record<string, string> {
   return { "x-workspace-id": workspaceId };
 }
 
-function mapApiMessage(raw: any): Message {
+async function mapApiMessage(raw: any): Promise<Message> {
   const status = String(raw.status ?? "").toLowerCase();
   return {
     id: raw.id,
@@ -50,6 +50,10 @@ function mapApiMessage(raw: any): Message {
     sender: raw.direction === "OUTBOUND" ? "outgoing" : "contact",
     timestamp: raw.createdAt ? new Date(raw.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "",
     status: status === "queued" ? "queued" : status === "delivered" ? "delivered" : status === "read" ? "read" : status === "failed" ? "failed" : "sent",
+    attachments: await Promise.all(((raw.metadata?.mediaAssetIds ?? []) as string[]).map(async (assetId) => {
+      const response = await apiClient.get<{ url: string; contentType: string; sizeBytes: number }>(`/api/media/${assetId}/download`, { headers: workspaceHeaders() });
+      return { id: assetId, url: response.data.url, contentType: response.data.contentType, sizeBytes: response.data.sizeBytes };
+    })),
   };
 }
 
@@ -63,6 +67,7 @@ export interface ConversationFilters {
 export interface SendMessageInput {
   conversationId: string;
   text: string;
+  files?: File[];
 }
 
 let mockConversations: Conversation[] = [];
@@ -145,7 +150,21 @@ export async function sendMessage(
   input: SendMessageInput
 ): Promise<Message> {
   if (hasBackend()) {
-    const response = await apiClient.post<any>(`/api/conversations/${input.conversationId}/messages`, { text: input.text }, { headers: workspaceHeaders() });
+    const mediaAssetIds: string[] = [];
+    for (const file of input.files ?? []) {
+      const upload = await apiClient.post<{ assetId: string; uploadUrl: string }>("/api/media/uploads", {
+        fileName: file.name, contentType: file.type || "application/octet-stream", sizeBytes: file.size,
+      }, { headers: workspaceHeaders() });
+      const uploaded = await fetch(upload.data.uploadUrl, {
+        method: "PUT", headers: { "Content-Type": file.type || "application/octet-stream" }, body: file,
+      });
+      if (!uploaded.ok) throw new Error(`Upload failed for ${file.name}`);
+      await apiClient.post("/api/media/uploads/complete", { assetId: upload.data.assetId }, { headers: workspaceHeaders() });
+      mediaAssetIds.push(upload.data.assetId);
+    }
+    const response = await apiClient.post<any>(`/api/conversations/${input.conversationId}/messages`, {
+      text: input.text, mediaAssetIds,
+    }, { headers: workspaceHeaders() });
     return mapApiMessage(response.data);
   }
   initMockData();
