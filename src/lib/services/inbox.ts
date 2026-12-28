@@ -171,6 +171,7 @@ export async function sendMessage(
     }, { headers: workspaceHeaders() });
     return mapApiMessage(response.data);
   }
+  if (input.files?.length) throw new Error("File attachments require the connected Nexvora backend.");
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
 
