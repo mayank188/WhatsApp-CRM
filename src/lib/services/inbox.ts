@@ -55,8 +55,8 @@ async function mapApiMessage(raw: any): Promise<Message> {
     timestamp: raw.createdAt ? new Date(raw.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "",
     status: status === "queued" ? "queued" : status === "delivered" ? "delivered" : status === "read" ? "read" : status === "failed" ? "failed" : "sent",
     attachments: await Promise.all(((raw.metadata?.mediaAssetIds ?? []) as string[]).map(async (assetId) => {
-      const response = await apiClient.get<{ url: string; contentType: string; sizeBytes: number }>(`/api/media/${assetId}/download`, { headers: workspaceHeaders() });
-      return { id: assetId, url: response.data.url, contentType: response.data.contentType, sizeBytes: response.data.sizeBytes };
+      const response = await apiClient.get<{ url: string; fileName?: string; contentType: string; sizeBytes: number }>(`/api/media/${assetId}/download`, { headers: workspaceHeaders() });
+      return { id: assetId, url: response.data.url, fileName: response.data.fileName, contentType: response.data.contentType, sizeBytes: response.data.sizeBytes };
     })),
   };
 }
