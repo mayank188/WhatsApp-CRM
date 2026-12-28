@@ -137,6 +137,10 @@ export async function getConversation(
 export async function getMessages(
   conversationId: string
 ): Promise<Message[]> {
+  if (hasBackend()) {
+    const response = await apiClient.get<any[]>(`/api/conversations/${conversationId}/messages`, { headers: workspaceHeaders() });
+    return Promise.all(response.data.map(mapApiMessage));
+  }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   return (
