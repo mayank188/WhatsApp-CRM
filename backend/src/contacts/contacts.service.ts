@@ -45,6 +45,32 @@ export class ContactsService {
     return contact;
   }
 
+  async profile(userId: string, workspaceId: string, id: string) {
+    await this.assertWorkspace(userId, workspaceId);
+    const contact = await this.prisma.contact.findFirst({
+      where: { id, workspaceId },
+      include: {
+        conversations: {
+          orderBy: { updatedAt: "desc" },
+          include: { messages: { orderBy: { createdAt: "desc" }, take: 1 } },
+        },
+      },
+    });
+    if (!contact) throw new NotFoundException("Contact was not found");
+    const conversations = contact.conversations.map((conversation) => ({
+      id: conversation.id,
+      contactId: contact.id,
+      contactName: contact.name,
+      phone: contact.phone,
+      contactPhone: contact.phone,
+      status: conversation.status === "RESOLVED" ? "resolved" : "active",
+      lastMessage: conversation.messages[0]?.text ?? "",
+      lastMessageTime: conversation.messages[0]?.createdAt?.toISOString() ?? conversation.lastMessageAt?.toISOString(),
+      unreadCount: 0,
+    }));
+    return { contact: { ...contact, conversations: undefined }, conversations, bookings: [] };
+  }
+
   async create(userId: string, workspaceId: string, input: CreateContactDto) {
     await this.assertWorkspace(userId, workspaceId);
     const phone = input.phone?.trim() || null;
