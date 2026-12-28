@@ -34,6 +34,17 @@ import type {
   LeadStage,
 } from "@/types";
 import { readMockData, writeMockData } from "./mock-store";
+import { apiClient } from "@/lib/api/client";
+
+function hasBackend(): boolean { return Boolean(process.env.NEXT_PUBLIC_API_BASE_URL?.trim()); }
+function workspaceHeaders(): Record<string, string> {
+  if (typeof window === "undefined") throw new Error("Workspace session is unavailable");
+  const raw = sessionStorage.getItem("nexvora_session");
+  if (!raw) throw new Error("Please sign in again");
+  const session = JSON.parse(raw) as { business?: { id?: string } };
+  if (!session.business?.id) throw new Error("No workspace is selected for this account");
+  return { "x-workspace-id": session.business.id };
+}
 
 const MOCK_DELAY = 600;
 
@@ -144,6 +155,15 @@ function initMockData() {
 export async function getContacts(
   params: ContactListParams = {}
 ): Promise<ContactListResponse> {
+  if (hasBackend()) {
+    const { page = 1, pageSize = 20, filters } = params;
+    const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+    if (filters?.search) query.set("search", filters.search);
+    if (filters?.stage) query.set("stage", filters.stage);
+    if (filters?.source) query.set("source", filters.source);
+    if (filters?.tag) query.set("tag", filters.tag);
+    return (await apiClient.get<ContactListResponse>(`/api/contacts?${query.toString()}`, { headers: workspaceHeaders() })).data;
+  }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
 
@@ -199,6 +219,7 @@ export async function getContacts(
 }
 
 export async function getContact(id: string): Promise<Contact | null> {
+  if (hasBackend()) return (await apiClient.get<Contact>(`/api/contacts/${encodeURIComponent(id)}`, { headers: workspaceHeaders() })).data;
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   return mockContacts.find((c) => c.id === id) || null;
@@ -211,6 +232,7 @@ export async function getContactProfile(
   conversations: Conversation[];
   bookings: Booking[];
 }> {
+  if (hasBackend()) return (await apiClient.get<{ contact: Contact; conversations: Conversation[]; bookings: Booking[] }>(`/api/contacts/${encodeURIComponent(id)}/profile`, { headers: workspaceHeaders() })).data;
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
 
@@ -232,6 +254,7 @@ export async function getContactProfile(
 export async function createContact(
   input: CreateContactInput
 ): Promise<Contact> {
+  if (hasBackend()) return (await apiClient.post<Contact>("/api/contacts", input, { headers: workspaceHeaders() })).data;
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
 
@@ -260,6 +283,7 @@ export async function updateContact(
   id: string,
   input: UpdateContactInput
 ): Promise<Contact> {
+  if (hasBackend()) return (await apiClient.patch<Contact>(`/api/contacts/${encodeURIComponent(id)}`, input, { headers: workspaceHeaders() })).data;
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
 
@@ -273,6 +297,7 @@ export async function updateContact(
 }
 
 export async function deleteContact(id: string): Promise<void> {
+  if (hasBackend()) { await apiClient.delete(`/api/contacts/${encodeURIComponent(id)}`, { headers: workspaceHeaders() }); return; }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   mockContacts = mockContacts.filter((c) => c.id !== id);
@@ -282,7 +307,8 @@ export async function deleteContact(id: string): Promise<void> {
 export async function bulkUpdateContacts(
   ids: string[],
   updates: { stage?: string; tags?: string[]; assignedTo?: string }
-): Promise<void> {
+ ): Promise<void> {
+  if (hasBackend()) { await apiClient.post("/api/contacts/bulk", { ids, ...updates }, { headers: workspaceHeaders() }); return; }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
   mockContacts = mockContacts.map((contact) => ids.includes(contact.id) ? { ...contact, ...updates } : contact);
@@ -290,6 +316,7 @@ export async function bulkUpdateContacts(
 }
 
 export async function bulkDeleteContacts(ids: string[]): Promise<void> {
+  if (hasBackend()) { await apiClient.request("DELETE", "/api/contacts/bulk", { headers: { ...workspaceHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ ids }) }); return; }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
   mockContacts = mockContacts.filter((c) => !ids.includes(c.id));
@@ -319,6 +346,7 @@ function parseCsvRows(text: string): string[][] {
 }
 
 export async function previewImportCsv(file: File): Promise<ImportPreview> {
+  if (hasBackend()) throw new Error("CSV import is not yet available on the connected backend. No contacts were imported.");
   initMockData();
   const rows = parseCsvRows(await file.text());
   if (rows.length < 2) throw new Error("CSV must include a header row and at least one contact.");
@@ -353,6 +381,7 @@ export async function previewImportCsv(file: File): Promise<ImportPreview> {
 }
 
 export async function confirmImportCsv(records: ImportRecord[]): Promise<ImportResult> {
+  if (hasBackend()) throw new Error("CSV import is not yet available on the connected backend. No contacts were imported.");
   initMockData();
   const validRecords = records.filter((record) => record.valid && !record.isDuplicate);
   const errors: ImportError[] = [];
@@ -382,6 +411,7 @@ export async function confirmImportCsv(records: ImportRecord[]): Promise<ImportR
 }
 
 export async function exportContactsCsv(filters: ContactFilters = {}): Promise<Blob> {
+  if (hasBackend()) throw new Error("CSV export is not yet available on the connected backend.");
   initMockData();
   let rows = [...mockContacts];
   if (filters.stage) rows = rows.filter((contact) => contact.stage === filters.stage);

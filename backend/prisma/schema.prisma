@@ -99,8 +99,14 @@ model Contact {
   name        String
   phone       String?
   email       String?
+  source      String         @default("Manual")
+  stage       String         @default("new")
+  assignedTo  String?
   notes       String?
   tags        String[]       @default([])
+  customFields Json?
+  followUpDate DateTime?
+  avatar      String?
   optedOut    Boolean        @default(false)
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
@@ -109,6 +115,8 @@ model Contact {
 
   @@index([workspaceId, name])
   @@index([workspaceId, phone])
+  @@index([workspaceId, stage])
+  @@index([workspaceId, email])
 }
 
 model Conversation {
