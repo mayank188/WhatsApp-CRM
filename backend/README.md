@@ -21,8 +21,8 @@ The API listens on port 4000 by default and uses the `/api` prefix to match the 
 
 ## Initial endpoints
 
-- `GET /api/v1/health` — process liveness.
-- `GET /api/v1/health/ready` — database readiness.
+- `GET /api/health` — process liveness.
+- `GET /api/health/ready` — database readiness.
 - `POST /api/auth/register` — create a user and initial workspace.
 - `POST /api/auth/login` — authenticate and receive a short-lived bearer access token plus the frontend-compatible user/business response.
 - `GET /api/auth/session` — return the authenticated user's current session.
