@@ -9,6 +9,7 @@
 
 import type { Conversation, Message } from "@/types";
 import { apiClient } from "@/lib/api/client";
+import { readMockData, writeMockData } from "./mock-store";
 
 function hasBackend(): boolean { return Boolean(process.env.NEXT_PUBLIC_API_BASE_URL?.trim()); }
 
@@ -80,12 +81,14 @@ let mockMessages: Record<string, Message[]> = {};
 function initMockData() {
   if (mockConversations.length > 0) return;
   const { conversations, messages } = require("@/data/mockData");
-  mockConversations = [...conversations];
-  mockMessages = {};
+  mockConversations = readMockData("conversations", [...conversations]);
+  mockMessages = readMockData("messages", {} as Record<string, Message[]>);
+  if (Object.keys(mockMessages).length > 0) return;
   messages.forEach((m: Message) => {
     if (!mockMessages[m.conversationId]) mockMessages[m.conversationId] = [];
     mockMessages[m.conversationId].push(m);
   });
+  writeMockData("messages", mockMessages);
 }
 
 export async function getConversations(
@@ -218,11 +221,13 @@ export async function sendMessage(
     mockMessages[input.conversationId] = [];
   }
   mockMessages[input.conversationId].push(newMessage);
+  writeMockData("messages", mockMessages);
 
   const conv = mockConversations.find((c) => c.id === input.conversationId);
   if (conv) {
     conv.lastMessage = input.text;
     conv.lastMessageTime = newMessage.timestamp;
+    writeMockData("conversations", mockConversations);
   }
 
   return newMessage;
@@ -234,6 +239,8 @@ export async function assignConversation(
 ): Promise<void> {
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
+  const conv = mockConversations.find((c) => c.id === conversationId);
+  if (conv) { conv.assignedTo = agentId; writeMockData("conversations", mockConversations); }
 }
 
 export async function resolveConversation(
@@ -242,7 +249,7 @@ export async function resolveConversation(
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const conv = mockConversations.find((c) => c.id === conversationId);
-  if (conv) conv.status = "resolved";
+  if (conv) { conv.status = "resolved"; writeMockData("conversations", mockConversations); }
 }
 
 export async function reopenConversation(
@@ -251,7 +258,7 @@ export async function reopenConversation(
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const conv = mockConversations.find((c) => c.id === conversationId);
-  if (conv) conv.status = "active";
+  if (conv) { conv.status = "active"; writeMockData("conversations", mockConversations); }
 }
 
 export async function takeOverFromBot(
@@ -260,7 +267,7 @@ export async function takeOverFromBot(
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const conv = mockConversations.find((c) => c.id === conversationId);
-  if (conv) conv.status = "human";
+  if (conv) { conv.status = "human"; writeMockData("conversations", mockConversations); }
 }
 
 export async function returnToBot(
@@ -269,7 +276,7 @@ export async function returnToBot(
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const conv = mockConversations.find((c) => c.id === conversationId);
-  if (conv) conv.status = "bot";
+  if (conv) { conv.status = "bot"; writeMockData("conversations", mockConversations); }
 }
 
 export async function updateLeadStage(
@@ -279,7 +286,7 @@ export async function updateLeadStage(
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const conv = mockConversations.find((c) => c.id === conversationId);
-  if (conv) conv.leadStage = leadStage;
+  if (conv) { conv.leadStage = leadStage; writeMockData("conversations", mockConversations); }
 }
 
 export async function updateContactTags(
@@ -288,6 +295,10 @@ export async function updateContactTags(
 ): Promise<void> {
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
+  mockConversations = mockConversations.map((c) => c.contactId === contactId ? { ...c, tags } : c);
+  writeMockData("conversations", mockConversations);
+  const contacts = readMockData<any[]>("contacts", []);
+  writeMockData("contacts", contacts.map((c) => c.id === contactId ? { ...c, tags } : c));
 }
 
 export async function updateContactNotes(
@@ -296,4 +307,8 @@ export async function updateContactNotes(
 ): Promise<void> {
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
+  mockConversations = mockConversations.map((c) => c.contactId === contactId ? { ...c, notes } : c);
+  writeMockData("conversations", mockConversations);
+  const contacts = readMockData<any[]>("contacts", []);
+  writeMockData("contacts", contacts.map((c) => c.id === contactId ? { ...c, notes } : c));
 }
