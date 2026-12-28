@@ -1,7 +1,8 @@
-import { Controller, Get, Headers, Param, Query, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Headers, Param, Patch, Query, Req, UseGuards } from "@nestjs/common";
 import { Request } from "express";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { ConversationsService } from "./conversations.service";
+import { UpdateConversationDto } from "./dto/update-conversation.dto";
 
 type AuthenticatedRequest = Request & { user: { userId: string } };
 
@@ -18,6 +19,16 @@ export class ConversationsController {
     @Query("status") status?: string,
   ) {
     return this.conversations.list(req.user.userId, workspaceId, { search, status });
+  }
+
+  @Patch(":conversationId")
+  update(
+    @Req() req: AuthenticatedRequest,
+    @Headers("x-workspace-id") workspaceId: string,
+    @Param("conversationId") conversationId: string,
+    @Body() input: UpdateConversationDto,
+  ) {
+    return this.conversations.update(req.user.userId, workspaceId, conversationId, input);
   }
 
   @Get(":conversationId")
