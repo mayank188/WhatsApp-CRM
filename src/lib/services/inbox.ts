@@ -64,7 +64,7 @@ async function mapApiMessage(raw: any): Promise<Message> {
 const MOCK_DELAY = 600;
 
 export interface ConversationFilters {
-  status?: "all" | "unread" | "resolved" | "bot" | "human" | "unassigned";
+  status?: "all" | "resolved" | "bot" | "human" | "unassigned";
   search?: string;
 }
 
@@ -96,10 +96,9 @@ export async function getConversations(
   filters: ConversationFilters = {}
 ): Promise<Conversation[]> {
   if (hasBackend()) {
-    if (filters.status === "unread") throw new Error("Unread filtering is not available on the connected backend yet.");
     const params = new URLSearchParams();
     if (filters.search) params.set("search", filters.search);
-    if (filters.status && filters.status !== "all" && filters.status !== "unread") params.set("status", filters.status);
+    if (filters.status && filters.status !== "all") params.set("status", filters.status);
     const response = await apiClient.get<any[]>(`/api/conversations${params.size ? `?${params.toString()}` : ""}`, { headers: workspaceHeaders() });
     return response.data.map((item) => ({ ...item, isOnline: false } as Conversation));
   }
