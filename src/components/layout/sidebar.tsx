@@ -1,46 +1,35 @@
 "use client";
 
 import {
+  MessageCircle,
   LayoutDashboard,
-  Mail,
   Users,
-  Calendar,
+  CalendarDays,
   FileText,
-  Share2,
+  Megaphone,
   Bot,
   Settings,
   LifeBuoy,
-  User,
-  ChevronRight,
   LogOut,
-  type LucideIcon,
+  ChevronRight,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/auth-context";
 import { useToast } from "@/components/ui/use-toast";
 
 const navItems = [
-  // MAIN
-  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard, group: "MAIN" },
-  { name: "Inbox", href: "/inbox", icon: Mail, group: "MAIN" },
-  { name: "Contacts", href: "/contacts", icon: Users, group: "MAIN" },
-  { name: "Bookings", href: "/bookings", icon: Calendar, group: "MAIN" },
-
-  // MARKETING
-  { name: "Templates", href: "/templates", icon: FileText, group: "MARKETING" },
-  { name: "Broadcasts", href: "/broadcasts", icon: Share2, group: "MARKETING" },
-
-  // AUTOMATION (placeholders - owned by teammate)
+  { name: "Inbox", href: "/inbox", icon: MessageCircle, group: "WORKSPACE" },
+  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard, group: "WORKSPACE" },
+  { name: "Contacts", href: "/contacts", icon: Users, group: "WORKSPACE" },
+  { name: "Bookings", href: "/bookings", icon: CalendarDays, group: "WORKSPACE" },
+  { name: "Templates", href: "/templates", icon: FileText, group: "CAMPAIGNS" },
+  { name: "Broadcasts", href: "/broadcasts", icon: Megaphone, group: "CAMPAIGNS" },
   { name: "Bot Builder", href: "/bot-builder", icon: Bot, group: "AUTOMATION", placeholder: true },
   { name: "Workflows", href: "/workflows", icon: Bot, group: "AUTOMATION", placeholder: true },
-
-  // Bottom section
   { name: "Settings", href: "/settings", icon: Settings, group: "BOTTOM" },
   { name: "Help & Support", href: "/help", icon: LifeBuoy, group: "BOTTOM", placeholder: true },
-  { name: "User Profile", href: "/settings", icon: User, group: "BOTTOM" },
 ];
 
 interface SidebarProps {
@@ -55,8 +44,7 @@ export function Sidebar({ isOpen, setIsOpen, isCollapsed }: SidebarProps) {
   const { logout } = useAuth();
   const { toast } = useToast();
 
-  const handleSignOut = async (event: React.MouseEvent<HTMLAnchorElement>) => {
-    event.preventDefault();
+  const handleSignOut = async () => {
     try {
       await logout();
       router.replace("/login");
@@ -70,140 +58,101 @@ export function Sidebar({ isOpen, setIsOpen, isCollapsed }: SidebarProps) {
   };
 
   return (
-    <aside
-      className={cn(
-        "fixed left-0 top-0 h-full z-[300] border-r border-border bg-surface transform transition-transform duration-300 ease-in-out",
-        // Desktop: always visible, md:translate-x-0
-        // Mobile: hidden by default, slides in when isOpen
-        isOpen ? "translate-x-0" : "-translate-x-full",
-        "md:relative md:translate-x-0 md:w-64 md:shadow-sm",
-      )}
-    >
-      <div className="flex flex-col h-full">
-        {/* Brand */}
-        <div className="flex items-center gap-3 px-6 py-5 border-b border-border bg-surface">
-          <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-white font-bold text-lg shadow-sm">
-            N
-          </div>
-          <div className="flex flex-col">
-            <span className="font-bold text-lg tracking-tight text-text">NEXVORA</span>
-            <span className="text-xs text-text-muted leading-tight">WhatsApp CRM</span>
-          </div>
-          {/* Mobile-only brand toggle button */}
-          {!isOpen && (
-            <button
-              onClick={() => setIsOpen(true)}
-              className="ml-auto p-2.5 rounded-md hover:bg-surface-hover text-text-muted transition-colors md:hidden"
-              aria-label="Open sidebar"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
+    <>
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-[300] flex w-72 shrink-0 flex-col border-r border-border bg-surface shadow-xl transition-[width,transform] duration-200 ease-out md:relative md:translate-x-0 md:shadow-none",
+          isOpen ? "translate-x-0" : "-translate-x-full",
+          isCollapsed ? "md:w-[76px]" : "md:w-[248px]",
+        )}
+      >
+        <div className={cn("flex h-[72px] shrink-0 items-center gap-3 border-b border-border px-5", isCollapsed && "md:justify-center md:px-2")}>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-lg font-bold text-white shadow-sm">N</div>
+          {!isCollapsed && (
+            <div className="min-w-0">
+              <p className="text-sm font-bold tracking-[0.12em] text-text">NEXVORA</p>
+              <p className="text-xs text-text-muted">Shared WhatsApp inbox</p>
+            </div>
           )}
+          <button
+            type="button"
+            onClick={() => setIsOpen(false)}
+            className="ml-auto rounded-lg p-2 text-text-muted hover:bg-surface-hover md:hidden"
+            aria-label="Close navigation"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
-          {["MAIN", "MARKETING", "AUTOMATION", "BOTTOM"].map((group) => {
-            const groupItems = navItems.filter((i) => i.group === group);
-            if (groupItems.length === 0) return null;
-
-            const isBottom = group === "BOTTOM";
-
+        <nav aria-label="Main navigation" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-5">
+          {["WORKSPACE", "CAMPAIGNS", "AUTOMATION", "BOTTOM"].map((group) => {
+            const items = navItems.filter((item) => item.group === group);
+            if (!items.length) return null;
             return (
-              <div key={group} className={cn("mb-3", isBottom ? "pt-4 border-t border-border/50 mt-2" : "")}>
-                {!isBottom && (
-                  <h3 className="px-3 text-[10px] font-semibold text-text-muted uppercase tracking-wider mb-2">
-                    {group.charAt(0) + group.slice(1).toLowerCase()}
-                  </h3>
+              <div key={group} className={cn(group === "BOTTOM" && "border-t border-border pt-4")}>
+                {!isCollapsed && group !== "BOTTOM" && (
+                  <p className="mb-2 px-3 text-[10px] font-semibold tracking-[0.16em] text-text-light">{group}</p>
                 )}
-                {groupItems.map((item) => (
-                  <NavItem key={item.name} item={item} pathname={pathname} isCollapsed={isCollapsed} />
-                ))}
+                <div className="space-y-1">
+                  {items.map((item) => {
+                    const Icon = item.icon;
+                    const active = pathname === item.href || pathname.startsWith(item.href + "/");
+                    const classes = cn(
+                      "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
+                      isCollapsed && "md:justify-center md:px-0",
+                      active ? "bg-primary/10 text-primary" : "text-text-muted hover:bg-surface-hover hover:text-text",
+                      item.placeholder && "cursor-not-allowed opacity-50",
+                    );
+                    if (item.placeholder) {
+                      return (
+                        <div key={item.name} title={isCollapsed ? item.name + " — coming soon" : item.name} aria-disabled="true" className={classes}>
+                          <Icon className="h-[18px] w-[18px] shrink-0" />
+                          {!isCollapsed && <><span>{item.name}</span><span className="ml-auto text-[9px] font-semibold uppercase tracking-wider">Soon</span></>}
+                        </div>
+                      );
+                    }
+                    return (
+                      <Link
+                        key={item.name}
+                        href={item.href}
+                        onClick={() => setIsOpen(false)}
+                        title={isCollapsed ? item.name : undefined}
+                        aria-current={active ? "page" : undefined}
+                        className={classes}
+                      >
+                        <Icon className="h-[18px] w-[18px] shrink-0" />
+                        {!isCollapsed && <span>{item.name}</span>}
+                        {!isCollapsed && active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-primary" />}
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
             );
           })}
         </nav>
 
-        {/* Bottom spacer + Sign Out */}
-        <div className="flex-shrink-0 p-4 border-t border-border/50">
-          <NavItem
-            item={{
-              name: "Sign Out",
-              href: "/login",
-              icon: LogOut,
-              group: "BOTTOM",
-              isDestructive: true,
-            }}
-            pathname={pathname}
-            isCollapsed={isCollapsed}
+        <div className={cn("shrink-0 border-t border-border p-3", isCollapsed && "md:px-2")}>
+          <button
+            type="button"
             onClick={handleSignOut}
-          />
+            title={isCollapsed ? "Sign out" : undefined}
+            className={cn("flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-text-muted transition-colors hover:bg-danger/5 hover:text-danger", isCollapsed && "md:justify-center md:px-0")}
+          >
+            <LogOut className="h-[18px] w-[18px] shrink-0" />
+            {!isCollapsed && <span>Sign out</span>}
+          </button>
         </div>
-      </div>
+      </aside>
 
-      {/* Mobile overlay */}
       {isOpen && (
-        <div
-          className="fixed inset-0 z-[250] bg-black/40 backdrop-blur-sm md:hidden transition-opacity duration-300"
+        <button
+          type="button"
+          aria-label="Close navigation overlay"
           onClick={() => setIsOpen(false)}
+          className="fixed inset-0 z-[290] bg-slate-950/40 backdrop-blur-[1px] md:hidden"
         />
       )}
-    </aside>
-  );
-}
-
-interface NavItemProps {
-  item: {
-    name: string;
-    href: string;
-    icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
-    group: string;
-    placeholder?: boolean;
-    isDestructive?: boolean;
-  };
-  pathname: string;
-  isCollapsed: boolean;
-  onClick?: React.MouseEventHandler<HTMLAnchorElement>;
-}
-
-function NavItem({ item, pathname, isCollapsed, onClick }: NavItemProps) {
-  const Icon = item.icon;
-  const isActive = pathname === item.href;
-  const isDestructive = item.isDestructive;
-  const isPlaceholder = item.placeholder;
-
-  if (isPlaceholder) {
-    return (
-      <div className="px-3 py-2.5 rounded-lg text-xs font-medium text-text-muted flex items-center gap-3 opacity-60 select-none cursor-default">
-        <Icon className="w-4 h-4 shrink-0 opacity-60" />
-        <span>{item.name}</span>
-        <span className="ml-auto text-[10px] uppercase tracking-wider opacity-50 font-medium">
-          Coming soon
-        </span>
-      </div>
-    );
-  }
-
-  return (
-    <Link
-      href={item.href}
-      onClick={onClick}
-      className={cn(
-        "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150",
-        isActive
-          ? "bg-primary/10 text-primary border-r-2 border-primary"
-          : isDestructive
-            ? "text-text-muted hover:bg-danger/5 hover:text-danger border-r-2 border-transparent"
-            : "text-text-muted hover:bg-surface-hover hover:text-text border-r-2 border-transparent",
-      )}
-    >
-      <Icon className={cn("w-5 h-5 shrink-0", isActive ? "text-primary" : "text-text-muted")} />
-      {!isCollapsed && <span>{item.name}</span>}
-      {isCollapsed && (
-        <span className="absolute left-14 w-32 overflow-hidden whitespace-nowrap text-ellipsis">
-          {item.name}
-        </span>
-      )}
-    </Link>
+    </>
   );
 }

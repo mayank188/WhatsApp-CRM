@@ -38,9 +38,8 @@ export default function InboxPage() {
   const [filters, setFilters] = useState<ConversationFilters>(DEFAULT_FILTERS);
   const [mobileView, setMobileView] = useState<"list" | "chat">("list");
   const [customerDrawerOpen, setCustomerDrawerOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const { toast } = useToast();
-
-  const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
 
   const fetchConversations = useCallback(async () => {
     setConversationsLoading(true);
@@ -68,19 +67,18 @@ export default function InboxPage() {
   }, [fetchConversations]);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const handleResize = () => {
-        const wasMobile = isMobile;
-        // isMobile is const, but we check window width here
-        if (window.innerWidth >= 768) {
-          setMobileView("list");
-          setCustomerDrawerOpen(false);
-        }
-      };
-      window.addEventListener("resize", handleResize);
-      return () => window.removeEventListener("resize", handleResize);
-    }
-  }, [isMobile]);
+    const handleResize = () => {
+      const mobile = window.innerWidth < 768;
+      setIsMobile(mobile);
+      if (!mobile) {
+        setMobileView("list");
+        setCustomerDrawerOpen(false);
+      }
+    };
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   const handleSelectConversation = useCallback((conv: Conversation) => {
     setActiveConversation(conv);
@@ -319,7 +317,7 @@ export default function InboxPage() {
 
   const renderDesktop = () => (
     <div className="flex h-full w-full gap-0">
-      <div className="hidden lg:flex lg:w-1/4 flex-col border-r border-border bg-surface">
+      <div className="hidden min-h-0 flex-col border-r border-border bg-surface md:flex md:w-72 lg:w-[320px]">
         <div className="p-4 border-b border-border flex items-center justify-between">
           <h2 className="text-sm font-semibold text-text-muted uppercase tracking-wider">Conversations</h2>
           <Button variant="outline" size="sm" onClick={handleRefresh} className="px-2">
@@ -351,7 +349,7 @@ export default function InboxPage() {
           onReturnToBot={handleReturnToBot}
         />
       </div>
-      <div className="hidden lg:flex lg:w-96 flex-col border-l border-border bg-surface">
+      <div className="hidden min-h-0 flex-col border-l border-border bg-surface lg:flex lg:w-80 xl:w-96">
         <CustomerDetails
           conversation={activeConversation}
           onResolve={handleResolve}
