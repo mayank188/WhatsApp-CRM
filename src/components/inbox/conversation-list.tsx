@@ -60,7 +60,7 @@ export function ConversationList({
   return (
     <div className="flex h-full min-h-0 flex-col bg-surface">
       <div className="border-b border-border px-4 pb-3 pt-4">
-        <SearchField value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search or start a new chat" />
+        <SearchField value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search conversations" />
         <div className="mt-3 flex gap-1 overflow-x-auto scrollbar-hide">
           {FILTER_ITEMS.map((item) => {
             const Icon = item.icon;
