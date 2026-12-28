@@ -59,10 +59,43 @@ export class AuthService {
       return { user, workspace };
     });
 
+    const accessToken = await this.issueAccessToken(result.user);
     return {
-      ...result,
-      accessToken: await this.issueAccessToken(result.user),
-      tokenType: "Bearer",
+      user: {
+        id: result.user.id,
+        name: result.user.displayName,
+        email: result.user.email,
+      },
+      business: {
+        id: result.workspace.id,
+        name: result.workspace.name,
+      },
+      accessToken,
+      expiresAt: this.getTokenExpiry(accessToken),
+    };
+  }
+
+  private getTokenExpiry(accessToken: string): string {
+    const payload = this.jwt.decode(accessToken) as { exp?: number } | null;
+    if (!payload?.exp) {
+      throw new Error("Unable to determine access token expiry");
+    }
+    return new Date(payload.exp * 1000).toISOString();
+  }
+
+  async getSession(userId: string) {
+    const user = await this.getPublicUser(userId);
+    const membership = await this.prisma.workspaceMember.findFirst({
+      where: { userId },
+      include: { workspace: { select: { id: true, name: true } } },
+      orderBy: { createdAt: "asc" },
+    });
+    return {
+      user: { id: user.id, name: user.displayName, email: user.email },
+      business: membership?.workspace
+        ? { id: membership.workspace.id, name: membership.workspace.name }
+        : null,
+      isAuthenticated: true,
     };
   }
 
@@ -93,10 +126,12 @@ export class AuthService {
     ]);
 
     return {
-      user: { id: user.id, email: user.email, displayName: user.displayName },
-      workspace: membership?.workspace ?? null,
+      user: { id: user.id, name: user.displayName, email: user.email },
+      business: membership?.workspace
+        ? { id: membership.workspace.id, name: membership.workspace.name }
+        : null,
       accessToken,
-      tokenType: "Bearer",
+      expiresAt: this.getTokenExpiry(accessToken),
     };
   }
 }
