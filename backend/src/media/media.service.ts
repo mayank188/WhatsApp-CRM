@@ -91,6 +91,8 @@ export class MediaService {
       new GetObjectCommand({ Bucket: this.bucket, Key: asset.storageKey }),
       { expiresIn: 300 },
     );
-    return { url, contentType: asset.contentType, sizeBytes: asset.sizeBytes };
+    const storedName = asset.storageKey.split("/").pop() ?? "attachment";
+    const fileName = storedName.replace(/^[0-9a-f-]{36}-/i, "") || "attachment";
+    return { url, contentType: asset.contentType, sizeBytes: asset.sizeBytes, fileName };
   }
 }

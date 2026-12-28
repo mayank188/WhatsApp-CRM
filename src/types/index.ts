@@ -59,7 +59,7 @@ export interface Message {
   timestamp?: string;
   status?: "queued" | "sent" | "delivered" | "read" | "failed";
   type?: string;
-  attachments?: Array<{ id: string; url: string; contentType: string; sizeBytes: number }>;
+  attachments?: Array<{ id: string; url: string; fileName?: string; contentType: string; sizeBytes: number }>;
 }
 
 export interface Booking {

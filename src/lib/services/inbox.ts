@@ -10,7 +10,30 @@
 import type { Conversation, Message } from "@/types";
 import { apiClient } from "@/lib/api/client";
 
-function hasBackend(): boolean { return Boolean(process.env.NEXT_PUBLIC_API_BASE_URL); }
+function hasBackend(): boolean { return Boolean(process.env.NEXT_PUBLIC_API_BASE_URL?.trim()); }
+
+const MIME_BY_EXTENSION: Record<string, string> = {
+  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif",
+  avif: "image/avif", heic: "image/heic", heif: "image/heif",
+  mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", "3gp": "video/3gpp",
+  pdf: "application/pdf", doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xls: "application/vnd.ms-excel",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ppt: "application/vnd.ms-powerpoint",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  csv: "text/csv", txt: "text/plain",
+};
+
+function getUploadContentType(file: File): string {
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return MIME_BY_EXTENSION[extension] ?? file.type;
+}
+
+async function getUploadFailure(response: Response): Promise<string> {
+  const detail = (await response.text().catch(() => "")).trim();
+  return detail ? detail.slice(0, 240) : response.statusText || "Storage rejected the upload";
+}
 
 function workspaceHeaders(): Record<string, string> {
   if (typeof window === "undefined") throw new Error("Workspace session is unavailable");
@@ -32,8 +55,8 @@ async function mapApiMessage(raw: any): Promise<Message> {
     timestamp: raw.createdAt ? new Date(raw.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "",
     status: status === "queued" ? "queued" : status === "delivered" ? "delivered" : status === "read" ? "read" : status === "failed" ? "failed" : "sent",
     attachments: await Promise.all(((raw.metadata?.mediaAssetIds ?? []) as string[]).map(async (assetId) => {
-      const response = await apiClient.get<{ url: string; contentType: string; sizeBytes: number }>(`/api/media/${assetId}/download`, { headers: workspaceHeaders() });
-      return { id: assetId, url: response.data.url, contentType: response.data.contentType, sizeBytes: response.data.sizeBytes };
+      const response = await apiClient.get<{ url: string; fileName?: string; contentType: string; sizeBytes: number }>(`/api/media/${assetId}/download`, { headers: workspaceHeaders() });
+      return { id: assetId, url: response.data.url, fileName: response.data.fileName, contentType: response.data.contentType, sizeBytes: response.data.sizeBytes };
     })),
   };
 }
@@ -137,15 +160,38 @@ export async function sendMessage(
   if (hasBackend()) {
     const mediaAssetIds: string[] = [];
     for (const file of input.files ?? []) {
-      const upload = await apiClient.post<{ assetId: string; uploadUrl: string }>("/api/media/uploads", {
-        fileName: file.name, contentType: file.type || "application/octet-stream", sizeBytes: file.size,
-      }, { headers: workspaceHeaders() });
-      const uploaded = await fetch(upload.data.uploadUrl, {
-        method: "PUT", headers: { "Content-Type": file.type || "application/octet-stream" }, body: file,
-      });
-      if (!uploaded.ok) throw new Error(`Upload failed for ${file.name}`);
-      await apiClient.post("/api/media/uploads/complete", { assetId: upload.data.assetId }, { headers: workspaceHeaders() });
-      mediaAssetIds.push(upload.data.assetId);
+      const contentType = getUploadContentType(file);
+      if (!contentType) throw new Error(`The file type for ${file.name} could not be identified. Rename it with its correct extension and try again.`);
+      let upload: { assetId: string; uploadUrl: string };
+      try {
+        const response = await apiClient.post<{ assetId: string; uploadUrl: string }>("/api/media/uploads", {
+          fileName: file.name, contentType, sizeBytes: file.size,
+        }, { headers: workspaceHeaders() });
+        upload = response.data;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Upload authorization failed";
+        throw new Error(`Could not prepare ${file.name}: ${message}`);
+      }
+
+      let uploaded: Response;
+      try {
+        uploaded = await fetch(upload.uploadUrl, {
+          method: "PUT", headers: { "Content-Type": contentType }, body: file,
+        });
+      } catch {
+        throw new Error(`Storage connection failed while uploading ${file.name}. Check the storage bucket CORS settings and try again.`);
+      }
+      if (!uploaded.ok) {
+        throw new Error(`Storage rejected ${file.name} (${uploaded.status}): ${await getUploadFailure(uploaded)}`);
+      }
+
+      try {
+        await apiClient.post("/api/media/uploads/complete", { assetId: upload.assetId }, { headers: workspaceHeaders() });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Upload verification failed";
+        throw new Error(`The file ${file.name} uploaded but could not be verified: ${message}`);
+      }
+      mediaAssetIds.push(upload.assetId);
     }
     const response = await apiClient.post<any>(`/api/conversations/${input.conversationId}/messages`, {
       text: input.text, mediaAssetIds,
