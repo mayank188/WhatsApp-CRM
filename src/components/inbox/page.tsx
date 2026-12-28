@@ -245,7 +245,7 @@ export default function InboxPage() {
     try {
       await updateContactNotes(activeConversation.contactId, notes);
       setConversations((prev) => prev.map((item) => item.id === activeConversation.id ? { ...item, notes } : item));
-      setActiveConversation((prev) => prev ? { ...prev, notes } : null);
+      setActiveConversation((prev) => prev?.id === activeConversation.id ? { ...prev, notes } : prev);
       toast({ title: "Notes saved", description: "Contact notes have been updated" });
     } catch {
       toast({ title: "Error", variant: "destructive", description: "Failed to save notes" });
