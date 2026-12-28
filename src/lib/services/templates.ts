@@ -84,11 +84,13 @@ export interface UpdateTemplateInput {
 /* ------------------------------------------------------------------ */
 
 let mockTemplates: Template[] = [];
+let mockTemplatesLoaded = false;
 
 function initMockData() {
-  if (mockTemplates.length > 0) return;
+  if (mockTemplatesLoaded) return;
   const { templates } = require("@/data/mockData");
   mockTemplates = readMockData("templates", [...templates]);
+  mockTemplatesLoaded = true;
 }
 
 /* ------------------------------------------------------------------ */
