@@ -13,6 +13,7 @@ describe("ContactsService", () => {
       updateMany: jest.fn(),
     },
     $transaction: jest.fn(),
+    workspaceMember: { findUnique: jest.fn() },
   };
   const workspaces = { assertMember: jest.fn() };
   let service: ContactsService;
@@ -20,6 +21,7 @@ describe("ContactsService", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     prisma.$transaction.mockImplementation((operations) => Promise.all(operations));
+    prisma.workspaceMember.findUnique.mockResolvedValue({ id: "membership-1" });
     service = new ContactsService(prisma as any, workspaces as any);
   });
 
@@ -42,6 +44,22 @@ describe("ContactsService", () => {
   it("rejects contacts without a phone number or email", async () => {
     await expect(service.create("user-1", "workspace-1", { name: "Asha" })).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.contact.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects creating a contact assigned to a user outside the workspace", async () => {
+    prisma.workspaceMember.findUnique.mockResolvedValue(null);
+    await expect(service.create("user-1", "workspace-1", {
+      name: "Asha", phone: "+15550001111", assignedTo: "outsider",
+    })).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.contact.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects bulk assignment to a user outside the workspace", async () => {
+    prisma.workspaceMember.findUnique.mockResolvedValue(null);
+    await expect(service.bulkUpdate("user-1", "workspace-1", {
+      ids: ["contact-1"], assignedTo: "outsider",
+    })).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.contact.updateMany).not.toHaveBeenCalled();
   });
 
   it("does not expose contacts from another workspace", async () => {
