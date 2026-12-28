@@ -29,10 +29,20 @@ All media endpoints require a bearer access token and an `x-workspace-id` header
 
 Allowed types: JPEG, PNG, WebP, GIF, MP4, QuickTime, WebM, PDF, DOC, DOCX, XLSX and plain text. Maximum size: 25 MB.
 
+## Message API
+
+All message endpoints require a bearer access token and an `x-workspace-id` header.
+
+- `GET /api/conversations/:conversationId/messages` — lists messages for a conversation in the selected workspace.
+- `POST /api/conversations/:conversationId/messages` — body: `{ "text": "See attached", "mediaAssetIds": ["asset-id"] }`. Text is optional when at least one verified attachment is supplied. Up to 10 attachments are accepted per message.
+- Outgoing messages are persisted with `QUEUED` status. This API does **not** yet call the WhatsApp Cloud API, so a queued message is not proof of delivery.
+
+The message endpoint verifies workspace membership, confirms the conversation belongs to that workspace, confirms every media asset belongs to the same workspace, and re-checks the object in private storage before associating it with a message.
+
 ## Phase 2 scope and limitations
 
-Workspace membership is checked before media access. The storage bucket must remain private; clients receive short-lived signed URLs only. Configure CORS on the bucket to allow the deployed web origin and PUT requests with the Content-Type header.
+Workspace membership is checked before media and message access. The storage bucket must remain private; clients receive short-lived signed URLs only. Configure bucket CORS to allow the deployed web origin and PUT requests with the Content-Type header.
 
-This phase establishes secure media upload/download infrastructure. It does not yet deliver media through WhatsApp Cloud API or persist a media attachment on a message. That requires the next messaging integration slice, Meta credentials, and a configured public backend URL/webhook. Do not represent a successful object upload as a delivered WhatsApp message.
+The current message endpoint persists text and attachment references. The next integration slice must add WhatsApp Cloud API delivery, webhook status updates, and frontend inbox integration. Meta credentials and a public backend URL are required for real WhatsApp delivery. Do not represent a successful object upload or a queued message as a delivered WhatsApp message.
 
 Never commit real credentials or production environment files.
