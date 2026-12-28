@@ -14,20 +14,28 @@
 
 import type { DashboardStats } from "@/types";
 import { apiClient } from "@/lib/api/client";
+import { readMockData } from "./mock-store";
 
 const MOCK_DELAY = 600;
 
-let mockStatsLoaded = false;
-let cachedStats: DashboardStats | null = null;
-
-/** Load stats from mock data once (development only). */
+/** Derive dashboard totals from the persisted browser-local demo records. */
 function loadMockStats(): DashboardStats {
-  if (!mockStatsLoaded) {
-    const { dashboardStats } = require("@/data/mockData");
-    cachedStats = { ...dashboardStats };
-    mockStatsLoaded = true;
-  }
-  return { ...cachedStats! };
+  const defaults = require("@/data/mockData");
+  const contacts = readMockData<any[]>("contacts", [...defaults.contacts]);
+  const bookings = readMockData<any[]>("bookings", [...defaults.bookings]);
+  const conversations = readMockData<any[]>("conversations", [...defaults.conversations]);
+  const defaultMessages = (defaults.messages as any[]).reduce((grouped: Record<string, any[]>, message) => {
+    (grouped[message.conversationId] ??= []).push(message);
+    return grouped;
+  }, {});
+  const messages = readMockData<Record<string, any[]>>("messages", defaultMessages);
+  const messagesSent = Object.values(messages).reduce((total, conversationMessages) => total + conversationMessages.filter((message) => message.sender === "outgoing").length, 0);
+  return {
+    newLeads: contacts.filter((contact) => String(contact.stage ?? "").toLowerCase() === "new").length,
+    totalLeads: contacts.length,
+    upcomingBookings: bookings.filter((booking) => booking.status === "upcoming").length,
+    messagesSent,
+  };
 }
 
 /**

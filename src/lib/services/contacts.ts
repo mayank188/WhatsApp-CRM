@@ -33,6 +33,7 @@ import type {
   Booking,
   LeadStage,
 } from "@/types";
+import { readMockData, writeMockData } from "./mock-store";
 
 const MOCK_DELAY = 600;
 
@@ -127,11 +128,13 @@ export interface ImportError {
 /* ------------------------------------------------------------------ */
 
 let mockContacts: Contact[] = [];
+let mockContactsLoaded = false;
 
 function initMockData() {
-  if (mockContacts.length > 0) return;
+  if (mockContactsLoaded) return;
   const { contacts } = require("@/data/mockData");
-  mockContacts = [...contacts];
+  mockContacts = readMockData("contacts", [...contacts]);
+  mockContactsLoaded = true;
 }
 
 /* ------------------------------------------------------------------ */
@@ -214,8 +217,10 @@ export async function getContactProfile(
   const contact = mockContacts.find((c) => c.id === id);
   if (!contact) return { contact: null as any, conversations: [], bookings: [] };
 
-  const { conversations, bookings } = require("@/data/mockData");
-  const contactConversations = (conversations as Conversation[]).filter(
+  const defaults = require("@/data/mockData");
+  const conversations = readMockData<Conversation[]>("conversations", [...defaults.conversations]);
+  const bookings = readMockData<Booking[]>("bookings", [...defaults.bookings]);
+  const contactConversations = conversations.filter(
     (c: Conversation) => c.contactId === id
   );
   const contactBookings = (bookings as Booking[]).filter((b: Booking) => b.contactId === id);
@@ -247,6 +252,7 @@ export async function createContact(
   };
 
   mockContacts.push(newContact);
+  writeMockData("contacts", mockContacts);
   return newContact;
 }
 
@@ -262,6 +268,7 @@ export async function updateContact(
 
   const updated: Contact = { ...mockContacts[idx], ...input };
   mockContacts[idx] = updated;
+  writeMockData("contacts", mockContacts);
   return updated;
 }
 
@@ -269,6 +276,7 @@ export async function deleteContact(id: string): Promise<void> {
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   mockContacts = mockContacts.filter((c) => c.id !== id);
+  writeMockData("contacts", mockContacts);
 }
 
 export async function bulkUpdateContacts(
@@ -277,90 +285,119 @@ export async function bulkUpdateContacts(
 ): Promise<void> {
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
-  // Mock: no-op for bulk operations
+  mockContacts = mockContacts.map((contact) => ids.includes(contact.id) ? { ...contact, ...updates } : contact);
+  writeMockData("contacts", mockContacts);
 }
 
 export async function bulkDeleteContacts(ids: string[]): Promise<void> {
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
   mockContacts = mockContacts.filter((c) => !ids.includes(c.id));
+  writeMockData("contacts", mockContacts);
 }
 
-export async function previewImportCsv(
-  file: File
-): Promise<ImportPreview> {
-  initMockData();
-  await new Promise((r) => setTimeout(r, MOCK_DELAY * 2));
+function parseCsvRows(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (char === '"' && quoted && text[i + 1] === '"') { cell += '"'; i++; }
+    else if (char === '"') quoted = !quoted;
+    else if (char === "," && !quoted) { row.push(cell.trim()); cell = ""; }
+    else if ((char === "\n" || char === "\r") && !quoted) {
+      if (char === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell.trim()); cell = "";
+      if (row.some((value) => value.length > 0)) rows.push(row);
+      row = [];
+    } else cell += char;
+  }
+  row.push(cell.trim());
+  if (row.some((value) => value.length > 0)) rows.push(row);
+  return rows;
+}
 
-  // Mock preview - in production, backend parses and validates
+export async function previewImportCsv(file: File): Promise<ImportPreview> {
+  initMockData();
+  const rows = parseCsvRows(await file.text());
+  if (rows.length < 2) throw new Error("CSV must include a header row and at least one contact.");
+  const headers = rows[0].map((header) => header.trim().toLowerCase().replace(/\s+/g, ""));
+  const indexOf = (key: string) => headers.indexOf(key);
+  const records: ImportRecord[] = rows.slice(1).map((values, index) => {
+    const get = (key: string) => {
+      const position = indexOf(key);
+      return position >= 0 ? (values[position] ?? "").trim() : "";
+    };
+    const data = {
+      name: get("name"), phone: get("phone"), email: get("email"),
+      source: get("source") || "Import", stage: get("stage") || "new",
+      tags: get("tags"), notes: get("notes"),
+    };
+    const errors: string[] = [];
+    if (!data.name) errors.push("Name is required");
+    if (!data.phone && !data.email) errors.push("Phone or email is required");
+    const duplicate = mockContacts.find((contact) =>
+      (data.email && contact.email?.toLowerCase() === data.email.toLowerCase()) ||
+      (data.phone && contact.phone === data.phone)
+    );
+    return { row: index + 2, data, valid: errors.length === 0, errors, isDuplicate: Boolean(duplicate), duplicateOf: duplicate?.id };
+  });
   return {
-    total: 5,
-    valid: 4,
-    invalid: 0,
-    duplicates: 1,
-    records: [
-      {
-        row: 2,
-        data: { name: "John Doe", phone: "+1 (555) 000-0001", email: "john@example.com", source: "Website", stage: "new" },
-        valid: true,
-        errors: [],
-        isDuplicate: false,
-      },
-      {
-        row: 3,
-        data: { name: "Jane Smith", phone: "+1 (555) 000-0002", email: "jane@example.com", source: "Referral", stage: "warm" },
-        valid: true,
-        errors: [],
-        isDuplicate: true,
-        duplicateOf: "contact-2",
-      },
-      {
-        row: 4,
-        data: { name: "Bob Wilson", phone: "+1 (555) 000-0003", email: "bob@example.com", source: "Facebook Ad", stage: "hot" },
-        valid: true,
-        errors: [],
-        isDuplicate: false,
-      },
-      {
-        row: 5,
-        data: { name: "Alice Brown", phone: "+1 (555) 000-0004", email: "alice@example.com", source: "Google Search", stage: "new" },
-        valid: true,
-        errors: [],
-        isDuplicate: false,
-      },
-      {
-        row: 6,
-        data: { name: "", phone: "", email: "", source: "", stage: "" },
-        valid: false,
-        errors: ["Name is required", "Phone is required", "Email is required"],
-        isDuplicate: false,
-      },
-    ],
+    total: records.length,
+    valid: records.filter((record) => record.valid).length,
+    invalid: records.filter((record) => !record.valid).length,
+    duplicates: records.filter((record) => record.isDuplicate).length,
+    records,
   };
 }
 
-export async function confirmImportCsv(
-  records: ImportRecord[]
-): Promise<ImportResult> {
+export async function confirmImportCsv(records: ImportRecord[]): Promise<ImportResult> {
   initMockData();
-  await new Promise((r) => setTimeout(r, MOCK_DELAY * 2));
-
-  const validRecords = records.filter((r) => r.valid && !r.isDuplicate);
+  const validRecords = records.filter((record) => record.valid && !record.isDuplicate);
+  const errors: ImportError[] = [];
+  for (const record of validRecords) {
+    const name = record.data.name?.trim();
+    const phone = record.data.phone?.trim();
+    const email = record.data.email?.trim();
+    if (!name || (!phone && !email)) {
+      errors.push({ row: record.row, field: "contact", message: "A name and at least one contact method are required." });
+      continue;
+    }
+    mockContacts.push({
+      id: `contact-import-${Date.now()}-${record.row}`, name, phone, email,
+      source: record.data.source || "Import", stage: record.data.stage || "new",
+      tags: record.data.tags ? record.data.tags.split(/[;|]/).map((tag) => tag.trim()).filter(Boolean) : [],
+      notes: record.data.notes || "", customFields: {},
+      lastInteraction: new Date().toISOString(), followUpDate: null, avatar: "", createdAt: new Date().toISOString(),
+    });
+  }
+  writeMockData("contacts", mockContacts);
   return {
-    imported: validRecords.length,
-    failed: records.filter((r) => !r.valid).length,
-    duplicates: records.filter((r) => r.isDuplicate).length,
-    errors: [],
+    imported: validRecords.length - errors.length,
+    failed: records.filter((record) => !record.valid).length + errors.length,
+    duplicates: records.filter((record) => record.isDuplicate).length,
+    errors,
   };
 }
 
-export async function exportContactsCsv(
-  filters: ContactFilters = {}
-): Promise<Blob> {
+export async function exportContactsCsv(filters: ContactFilters = {}): Promise<Blob> {
   initMockData();
-  await new Promise((r) => setTimeout(r, MOCK_DELAY));
-  // Mock: return empty blob - backend generates actual CSV
-  return new Blob(["name,phone,email,source,stage,tags\n"], { type: "text/csv" });
+  let rows = [...mockContacts];
+  if (filters.stage) rows = rows.filter((contact) => contact.stage === filters.stage);
+  if (filters.source) rows = rows.filter((contact) => contact.source === filters.source);
+  if (filters.tag) rows = rows.filter((contact) => contact.tags?.includes(filters.tag!));
+  if (filters.search) {
+    const query = filters.search.toLowerCase();
+    rows = rows.filter((contact) => [contact.name, contact.email, contact.phone, contact.source].some((value) => value?.toLowerCase().includes(query)));
+  }
+  const columns = ["name", "phone", "email", "source", "stage", "tags", "notes"] as const;
+  const escape = (value: unknown) => {
+    const text = Array.isArray(value) ? value.join("; ") : String(value ?? "");
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+  const csv = [columns.join(","), ...rows.map((contact) => columns.map((column) => escape((contact as any)[column])).join(","))].join("\r\n");
+  return new Blob([csv], { type: "text/csv;charset=utf-8" });
 }
 
 export async function getPipelineStages(): Promise<LeadStage[]> {
@@ -377,7 +414,10 @@ export async function moveContactToStage(
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const contact = mockContacts.find((c) => c.id === contactId);
-  if (contact) contact.stage = stageId;
+  if (contact) {
+    contact.stage = stageId;
+    writeMockData("contacts", mockContacts);
+  }
 }
 
 export async function getContactConversations(
@@ -385,8 +425,9 @@ export async function getContactConversations(
 ): Promise<Conversation[]> {
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
-  const { conversations } = require("@/data/mockData");
-  return (conversations as Conversation[]).filter((c: Conversation) => c.contactId === contactId);
+  const defaults = require("@/data/mockData");
+  const conversations = readMockData<Conversation[]>("conversations", [...defaults.conversations]);
+  return conversations.filter((c: Conversation) => c.contactId === contactId);
 }
 
 export async function getContactBookings(
@@ -394,6 +435,7 @@ export async function getContactBookings(
 ): Promise<Booking[]> {
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
-  const { bookings } = require("@/data/mockData");
-  return (bookings as Booking[]).filter((b: Booking) => b.contactId === contactId || (b as any).contact === contactId);
+  const defaults = require("@/data/mockData");
+  const bookings = readMockData<Booking[]>("bookings", [...defaults.bookings]);
+  return bookings.filter((b: Booking) => b.contactId === contactId || (b as any).contact === contactId);
 }

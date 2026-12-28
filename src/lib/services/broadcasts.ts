@@ -27,6 +27,7 @@
  */
 
 import type { Broadcast, Template, Contact } from "@/types";
+import { readMockData, writeMockData } from "./mock-store";
 
 const MOCK_DELAY = 600;
 
@@ -96,11 +97,13 @@ export interface AudiencePreview {
 /* ------------------------------------------------------------------ */
 
 let mockBroadcasts: Broadcast[] = [];
+let mockBroadcastsLoaded = false;
 
 function initMockData() {
-  if (mockBroadcasts.length > 0) return;
+  if (mockBroadcastsLoaded) return;
   const { broadcasts } = require("@/data/mockData");
-  mockBroadcasts = [...broadcasts];
+  mockBroadcasts = readMockData("broadcasts", [...broadcasts]);
+  mockBroadcastsLoaded = true;
 }
 
 /* ------------------------------------------------------------------ */
@@ -185,6 +188,7 @@ export async function createBroadcast(
   };
 
   mockBroadcasts.push(newBroadcast);
+  writeMockData("broadcasts", mockBroadcasts);
   return newBroadcast;
 }
 
@@ -206,6 +210,7 @@ export async function updateBroadcast(
 
   const updated: Broadcast = { ...existing, ...input };
   mockBroadcasts[idx] = updated;
+  writeMockData("broadcasts", mockBroadcasts);
   return updated;
 }
 
@@ -217,6 +222,7 @@ export async function deleteBroadcast(id: string): Promise<void> {
     throw new Error("Cannot delete a broadcast that is not in draft status");
   }
   mockBroadcasts = mockBroadcasts.filter((b) => b.id !== id);
+  writeMockData("broadcasts", mockBroadcasts);
 }
 
 export async function sendBroadcast(id: string): Promise<Broadcast> {
@@ -229,10 +235,7 @@ export async function sendBroadcast(id: string): Promise<Broadcast> {
     throw new Error("Broadcast cannot be sent in current status");
   }
 
-  // Safety: This is a mock. In production, the backend handles the actual send.
-  broadcast.status = broadcast.scheduledDate ? "scheduled" : "sent";
-  mockBroadcasts = mockBroadcasts.map((b) => (b.id === id ? broadcast : b));
-  return broadcast;
+  throw new Error("WhatsApp delivery is not connected yet. The campaign has not been sent. Connect the Meta WhatsApp Cloud API on the backend before sending.");
 }
 
 export async function cancelBroadcast(id: string): Promise<void> {
@@ -247,6 +250,7 @@ export async function cancelBroadcast(id: string): Promise<void> {
 
   broadcast.status = "cancelled" as any;
   mockBroadcasts = mockBroadcasts.map((b) => (b.id === id ? broadcast : b));
+  writeMockData("broadcasts", mockBroadcasts);
 }
 
 export async function getBroadcastReport(

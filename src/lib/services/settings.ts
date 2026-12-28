@@ -53,6 +53,7 @@ export interface ChangePasswordData {
 }
 
 import type { CustomField } from "@/types";
+import { readMockData, writeMockData } from "./mock-store";
 
 export type CustomFieldType = "text" | "number" | "date" | "dropdown" | "checkbox";
 
@@ -83,17 +84,12 @@ export function validatePassword(password: string): string | undefined {
 
 export async function getBusinessSettings(): Promise<BusinessSettings> {
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
-  return {
-    name: "Nexvora",
-    email: "admin@nexvora.com",
-    phone: "+1 (555) 000-0000",
-    address: "",
-    description: "",
-  };
+  return readMockData("settings_business", { name: "Nexvora", email: "admin@nexvora.com", phone: "+1 (555) 000-0000", address: "", description: "" });
 }
 
 export async function updateBusinessSettings(data: BusinessSettings): Promise<BusinessSettings> {
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
+  writeMockData("settings_business", data);
   return data;
 }
 
@@ -103,11 +99,12 @@ export async function updateBusinessSettings(data: BusinessSettings): Promise<Bu
 
 export async function getBrandingSettings(): Promise<BrandingSettings> {
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
-  return { primaryColor: "#059669", secondaryColor: "#1f2937", logoUrl: undefined };
+  return readMockData("settings_branding", { primaryColor: "#059669", secondaryColor: "#1f2937", logoUrl: undefined });
 }
 
 export async function updateBrandingSettings(data: BrandingSettings): Promise<BrandingSettings> {
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
+  writeMockData("settings_branding", data);
   return data;
 }
 
@@ -123,11 +120,12 @@ export async function getBusinessHours(): Promise<BusinessHoursSettings> {
   DAYS.forEach((d) => {
     result[d] = { open: "09:00", close: "17:00", closed: d === "sunday" };
   });
-  return result;
+  return readMockData("settings_hours", result);
 }
 
 export async function updateBusinessHours(data: BusinessHoursSettings): Promise<BusinessHoursSettings> {
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
+  writeMockData("settings_hours", data);
   return data;
 }
 
@@ -137,19 +135,20 @@ export async function updateBusinessHours(data: BusinessHoursSettings): Promise<
 
 export async function getPipelineStages(): Promise<Array<{ id: string; name: string; color: string; sortOrder: number }>> {
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
-  return [
+  return readMockData("settings_pipeline_stages", [
     { id: "1", name: "New", color: "#059669", sortOrder: 0 },
     { id: "2", name: "Warm", color: "#3B82F6", sortOrder: 1 },
     { id: "3", name: "Hot", color: "#F59E0B", sortOrder: 2 },
     { id: "4", name: "Converted", color: "#10B981", sortOrder: 3 },
     { id: "5", name: "Lost", color: "#EF4444", sortOrder: 4 },
-  ];
+  ]);
 }
 
 export async function updatePipelineStages(
   stages: Array<{ id: string; name: string; color: string; sortOrder: number }>
 ): Promise<Array<{ id: string; name: string; color: string; sortOrder: number }>> {
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
+  writeMockData("settings_pipeline_stages", stages);
   return stages;
 }
 
@@ -159,11 +158,12 @@ export async function updatePipelineStages(
 
 export async function getCustomFields(): Promise<CustomField[]> {
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
-  return [{ id: "1", name: "Company", type: "text", required: false }];
+  return readMockData("settings_custom_fields", [{ id: "1", name: "Company", type: "text", required: false }]);
 }
 
 export async function updateCustomFields(fields: CustomField[]): Promise<CustomField[]> {
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
+  writeMockData("settings_custom_fields", fields);
   return fields;
 }
 
@@ -173,16 +173,17 @@ export async function updateCustomFields(fields: CustomField[]): Promise<CustomF
 
 export async function getWhatsAppConnection(): Promise<WhatsAppConnectionShape> {
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
-  return { id: "", status: "disconnected", businessName: undefined, phoneNumber: undefined };
+  return readMockData<WhatsAppConnectionShape>("settings_whatsapp", { id: "", status: "disconnected", businessName: undefined, phoneNumber: undefined });
 }
 
 export async function testWhatsAppConnection(): Promise<{ success: boolean; message: string }> {
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
-  return { success: true, message: "Connection successful" };
+  return { success: false, message: "WhatsApp is not connected. Add valid Meta WhatsApp Cloud API credentials on the server before testing." };
 }
 
 export async function disconnectWhatsApp(): Promise<void> {
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
+  writeMockData("settings_whatsapp", { id: "", status: "disconnected" });
 }
 
 interface WhatsAppConnectionShape {
@@ -198,11 +199,12 @@ interface WhatsAppConnectionShape {
 
 export async function getProfile(): Promise<ProfileUpdate> {
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
-  return { name: "Sarah Chen", email: "sarah@nexvora.com", avatar: undefined };
+  return readMockData("settings_profile", { name: "Sarah Chen", email: "sarah@nexvora.com", avatar: undefined });
 }
 
 export async function updateProfile(data: ProfileUpdate): Promise<ProfileUpdate> {
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
+  writeMockData("settings_profile", data);
   return data;
 }
 

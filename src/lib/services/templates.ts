@@ -22,6 +22,7 @@
  */
 
 import type { Template } from "@/types";
+import { readMockData, writeMockData } from "./mock-store";
 
 const MOCK_DELAY = 600;
 
@@ -83,11 +84,13 @@ export interface UpdateTemplateInput {
 /* ------------------------------------------------------------------ */
 
 let mockTemplates: Template[] = [];
+let mockTemplatesLoaded = false;
 
 function initMockData() {
-  if (mockTemplates.length > 0) return;
+  if (mockTemplatesLoaded) return;
   const { templates } = require("@/data/mockData");
-  mockTemplates = [...templates];
+  mockTemplates = readMockData("templates", [...templates]);
+  mockTemplatesLoaded = true;
 }
 
 /* ------------------------------------------------------------------ */
@@ -174,6 +177,7 @@ export async function createTemplate(
   };
 
   mockTemplates.push(newTemplate);
+  writeMockData("templates", mockTemplates);
   return newTemplate;
 }
 
@@ -195,6 +199,7 @@ export async function updateTemplate(
     lastUpdated: new Date().toISOString(),
   };
   mockTemplates[idx] = updated;
+  writeMockData("templates", mockTemplates);
   return updated;
 }
 
@@ -202,6 +207,8 @@ export async function deleteTemplate(id: string): Promise<void> {
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   mockTemplates = mockTemplates.filter((t) => t.id !== id);
+  writeMockData("templates", mockTemplates);
+  writeMockData("templates", mockTemplates);
 }
 
 export async function submitTemplateForApproval(
@@ -219,6 +226,7 @@ export async function submitTemplateForApproval(
     lastUpdated: new Date().toISOString(),
   };
   mockTemplates[idx] = updated;
+  writeMockData("templates", mockTemplates);
   return updated;
 }
 
