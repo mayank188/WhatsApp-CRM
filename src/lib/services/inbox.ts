@@ -27,6 +27,31 @@
  */
 
 import type { Conversation, Message } from "@/types";
+import { apiClient } from "@/lib/api/client";
+
+function hasBackend(): boolean { return Boolean(process.env.NEXT_PUBLIC_API_BASE_URL); }
+
+function workspaceHeaders(): Record<string, string> {
+  if (typeof window === "undefined") throw new Error("Workspace session is unavailable");
+  const raw = sessionStorage.getItem("nexvora_session");
+  if (!raw) throw new Error("Please sign in again");
+  const session = JSON.parse(raw) as { business?: { id?: string } };
+  const workspaceId = session.business?.id;
+  if (!workspaceId) throw new Error("No workspace is selected for this account");
+  return { "x-workspace-id": workspaceId };
+}
+
+function mapApiMessage(raw: any): Message {
+  const status = String(raw.status ?? "").toLowerCase();
+  return {
+    id: raw.id,
+    conversationId: raw.conversationId,
+    text: raw.text ?? "",
+    sender: raw.direction === "OUTBOUND" ? "outgoing" : "contact",
+    timestamp: raw.createdAt ? new Date(raw.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "",
+    status: status === "queued" ? "queued" : status === "delivered" ? "delivered" : status === "read" ? "read" : status === "failed" ? "failed" : "sent",
+  };
+}
 
 const MOCK_DELAY = 600;
 
@@ -57,6 +82,13 @@ function initMockData() {
 export async function getConversations(
   filters: ConversationFilters = {}
 ): Promise<Conversation[]> {
+  if (hasBackend()) {
+    const params = new URLSearchParams();
+    if (filters.search) params.set("search", filters.search);
+    if (filters.status && filters.status !== "all" && filters.status !== "unread" && filters.status !== "bot" && filters.status !== "human" && filters.status !== "unassigned") params.set("status", filters.status);
+    const response = await apiClient.get<any[]>(`/api/conversations${params.size ? `?${params.toString()}` : ""}`, { headers: workspaceHeaders() });
+    return response.data.map((item) => ({ ...item, isOnline: false } as Conversation));
+  }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
 
@@ -88,6 +120,10 @@ export async function getConversations(
 export async function getConversation(
   id: string
 ): Promise<Conversation | null> {
+  if (hasBackend()) {
+    const response = await apiClient.get<any>(`/api/conversations/${id}`, { headers: workspaceHeaders() });
+    return { ...response.data, isOnline: false } as Conversation;
+  }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   return mockConversations.find((c) => c.id === id) || null;
@@ -108,6 +144,10 @@ export async function getMessages(
 export async function sendMessage(
   input: SendMessageInput
 ): Promise<Message> {
+  if (hasBackend()) {
+    const response = await apiClient.post<any>(`/api/conversations/${input.conversationId}/messages`, { text: input.text }, { headers: workspaceHeaders() });
+    return mapApiMessage(response.data);
+  }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
 
