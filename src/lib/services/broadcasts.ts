@@ -233,10 +233,7 @@ export async function sendBroadcast(id: string): Promise<Broadcast> {
     throw new Error("Broadcast cannot be sent in current status");
   }
 
-  // Safety: This is a mock. In production, the backend handles the actual send.
-  broadcast.status = broadcast.scheduledDate ? "scheduled" : "sent";
-  mockBroadcasts = mockBroadcasts.map((b) => (b.id === id ? broadcast : b));
-  return broadcast;
+  throw new Error("WhatsApp delivery is not connected yet. The campaign has not been sent. Connect the Meta WhatsApp Cloud API on the backend before sending.");
 }
 
 export async function cancelBroadcast(id: string): Promise<void> {
@@ -251,6 +248,7 @@ export async function cancelBroadcast(id: string): Promise<void> {
 
   broadcast.status = "cancelled" as any;
   mockBroadcasts = mockBroadcasts.map((b) => (b.id === id ? broadcast : b));
+  writeMockData("broadcasts", mockBroadcasts);
 }
 
 export async function getBroadcastReport(
