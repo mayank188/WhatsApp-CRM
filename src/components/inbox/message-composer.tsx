@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Paperclip, Smile, Send, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,7 @@ import type { Message } from "@/types";
 
 interface MessageComposerProps {
   conversationId: string;
-  onSend: (text: string) => Promise<void>;
+  onSend: (text: string, files: File[]) => Promise<void>;
   disabled?: boolean;
   placeholder?: string;
 }
@@ -24,18 +24,21 @@ export function MessageComposer({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showEmoji, setShowEmoji] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const EMOJIS = ["👍", "❤️", "😂", "🎉", "🙏", "🔥", "✅", "📎"];
 
   const handleSend = async (e?: React.FormEvent | React.KeyboardEvent) => {
     if (e) e.preventDefault();
-    if (!text.trim() || sending || disabled) return;
+    if ((!text.trim() && files.length === 0) || sending || disabled) return;
 
     setSending(true);
     setError(null);
     try {
-      await onSend(text);
+      await onSend(text, files);
       setText("");
+      setFiles([]);
     } catch {
       setError("Failed to send message");
     } finally {
@@ -79,7 +82,7 @@ export function MessageComposer({
         </div>
       )}
 
-      <form onSubmit={handleSend} className="flex-1 flex items-end gap-2 relative">
+      <form onSubmit={handleSend} className="flex-1 flex flex-col gap-2 relative">
         <Button
           variant="outline"
           size="icon"
@@ -117,7 +120,7 @@ export function MessageComposer({
           type="submit"
           variant="default"
           size="sm"
-          disabled={!text.trim() || sending || disabled}
+          disabled={(!text.trim() && files.length === 0) || sending || disabled}
           onClick={handleSend}
           className="px-4 py-2.5 whitespace-nowrap"
         >
