@@ -77,11 +77,13 @@ export interface SendMessageInput {
 
 let mockConversations: Conversation[] = [];
 let mockMessages: Record<string, Message[]> = {};
+let mockInboxLoaded = false;
 
 function initMockData() {
-  if (mockConversations.length > 0) return;
+  if (mockInboxLoaded) return;
   const { conversations, messages } = require("@/data/mockData");
   mockConversations = readMockData("conversations", [...conversations]);
+  mockInboxLoaded = true;
   mockMessages = readMockData("messages", {} as Record<string, Message[]>);
   if (Object.keys(mockMessages).length > 0) return;
   messages.forEach((m: Message) => {
