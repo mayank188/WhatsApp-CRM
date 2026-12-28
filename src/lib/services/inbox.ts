@@ -97,6 +97,7 @@ export async function getConversations(
   filters: ConversationFilters = {}
 ): Promise<Conversation[]> {
   if (hasBackend()) {
+    if (filters.status === "unread") throw new Error("Unread filtering is not available on the connected backend yet.");
     const params = new URLSearchParams();
     if (filters.search) params.set("search", filters.search);
     if (filters.status && filters.status !== "all" && filters.status !== "unread") params.set("status", filters.status);
