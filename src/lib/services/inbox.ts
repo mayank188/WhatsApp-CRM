@@ -97,9 +97,10 @@ export async function getConversations(
   filters: ConversationFilters = {}
 ): Promise<Conversation[]> {
   if (hasBackend()) {
+    if (filters.status === "unread") throw new Error("Unread filtering is not available on the connected backend yet.");
     const params = new URLSearchParams();
     if (filters.search) params.set("search", filters.search);
-    if (filters.status && filters.status !== "all" && filters.status !== "unread" && filters.status !== "bot" && filters.status !== "human" && filters.status !== "unassigned") params.set("status", filters.status);
+    if (filters.status && filters.status !== "all" && filters.status !== "unread") params.set("status", filters.status);
     const response = await apiClient.get<any[]>(`/api/conversations${params.size ? `?${params.toString()}` : ""}`, { headers: workspaceHeaders() });
     return response.data.map((item) => ({ ...item, isOnline: false } as Conversation));
   }
@@ -239,6 +240,7 @@ export async function assignConversation(
   conversationId: string,
   agentId: string
 ): Promise<void> {
+  if (hasBackend()) { await apiClient.patch(`/api/conversations/${encodeURIComponent(conversationId)}`, { assignedToId: agentId || null }, { headers: workspaceHeaders() }); return; }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const conv = mockConversations.find((c) => c.id === conversationId);
@@ -248,6 +250,7 @@ export async function assignConversation(
 export async function resolveConversation(
   conversationId: string
 ): Promise<void> {
+  if (hasBackend()) { await apiClient.patch(`/api/conversations/${encodeURIComponent(conversationId)}`, { status: "RESOLVED" }, { headers: workspaceHeaders() }); return; }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const conv = mockConversations.find((c) => c.id === conversationId);
@@ -257,6 +260,7 @@ export async function resolveConversation(
 export async function reopenConversation(
   conversationId: string
 ): Promise<void> {
+  if (hasBackend()) { await apiClient.patch(`/api/conversations/${encodeURIComponent(conversationId)}`, { status: "OPEN" }, { headers: workspaceHeaders() }); return; }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const conv = mockConversations.find((c) => c.id === conversationId);
@@ -266,6 +270,7 @@ export async function reopenConversation(
 export async function takeOverFromBot(
   conversationId: string
 ): Promise<void> {
+  if (hasBackend()) { await apiClient.patch(`/api/conversations/${encodeURIComponent(conversationId)}`, { automationMode: "HUMAN" }, { headers: workspaceHeaders() }); return; }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const conv = mockConversations.find((c) => c.id === conversationId);
@@ -275,6 +280,7 @@ export async function takeOverFromBot(
 export async function returnToBot(
   conversationId: string
 ): Promise<void> {
+  if (hasBackend()) { await apiClient.patch(`/api/conversations/${encodeURIComponent(conversationId)}`, { automationMode: "BOT" }, { headers: workspaceHeaders() }); return; }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const conv = mockConversations.find((c) => c.id === conversationId);
@@ -285,6 +291,12 @@ export async function updateLeadStage(
   conversationId: string,
   leadStage: string
 ): Promise<void> {
+  if (hasBackend()) {
+    const conversation = await getConversation(conversationId);
+    if (!conversation?.contactId) throw new Error("The conversation has no linked contact to update.");
+    await apiClient.patch(`/api/contacts/${encodeURIComponent(conversation.contactId)}`, { stage: leadStage }, { headers: workspaceHeaders() });
+    return;
+  }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const conv = mockConversations.find((c) => c.id === conversationId);
@@ -295,6 +307,7 @@ export async function updateContactTags(
   contactId: string,
   tags: string[]
 ): Promise<void> {
+  if (hasBackend()) { await apiClient.patch(`/api/contacts/${encodeURIComponent(contactId)}`, { tags }, { headers: workspaceHeaders() }); return; }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   mockConversations = mockConversations.map((c) => c.contactId === contactId ? { ...c, tags } : c);
@@ -307,6 +320,7 @@ export async function updateContactNotes(
   contactId: string,
   notes: string
 ): Promise<void> {
+  if (hasBackend()) { await apiClient.patch(`/api/contacts/${encodeURIComponent(contactId)}`, { notes }, { headers: workspaceHeaders() }); return; }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   mockConversations = mockConversations.map((c) => c.contactId === contactId ? { ...c, notes } : c);

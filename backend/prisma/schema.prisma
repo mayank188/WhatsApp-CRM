@@ -24,6 +24,11 @@ enum ConversationStatus {
   ARCHIVED
 }
 
+enum ConversationAutomationMode {
+  HUMAN
+  BOT
+}
+
 enum MessageDirection {
   INBOUND
   OUTBOUND
@@ -126,6 +131,8 @@ model Conversation {
   workspaceId String?
   contactId   String?
   subject     String?
+  assignedToId String?
+  automationMode ConversationAutomationMode @default(HUMAN)
   lastMessageAt DateTime?
   createdAt   DateTime              @default(now())
   updatedAt   DateTime              @updatedAt
@@ -135,6 +142,7 @@ model Conversation {
   messages    Message[]
 
   @@index([workspaceId, status, lastMessageAt])
+  @@index([workspaceId, assignedToId])
   @@index([type, lastMessageAt])
 }
 
