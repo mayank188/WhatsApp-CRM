@@ -1,4 +1,4 @@
-import { IsArray, IsEmail, IsOptional, IsString, MaxLength } from "class-validator";
+import { IsArray, IsDateString, IsEmail, IsOptional, IsString, MaxLength, ValidateIf } from "class-validator";
 
 export class UpdateContactDto {
   @IsOptional() @IsString() @MaxLength(160)
@@ -7,7 +7,7 @@ export class UpdateContactDto {
   @IsOptional() @IsString() @MaxLength(40)
   phone?: string;
 
-  @IsOptional() @IsEmail() @MaxLength(254)
+  @IsOptional() @ValidateIf((_object, value) => value !== "") @IsEmail() @MaxLength(254)
   email?: string;
 
   @IsOptional() @IsString() @MaxLength(80)
@@ -28,6 +28,6 @@ export class UpdateContactDto {
   @IsOptional()
   customFields?: Record<string, unknown>;
 
-  @IsOptional() @IsString()
+  @IsOptional() @IsDateString()
   followUpDate?: string;
 }
