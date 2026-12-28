@@ -66,6 +66,15 @@ export class AuthService {
     };
   }
 
+  async getPublicUser(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, displayName: true, createdAt: true },
+    });
+    if (!user) throw new UnauthorizedException("User account is unavailable");
+    return user;
+  }
+
   async login(input: LoginDto) {
     const user = await this.prisma.user.findUnique({
       where: { email: input.email.toLowerCase().trim() },
