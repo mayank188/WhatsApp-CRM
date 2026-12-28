@@ -24,15 +24,17 @@ export class AuthController {
   }
 
   @UseGuards(JwtAuthGuard)
-  @Get("me")
-  async me(@Req() request: AuthenticatedRequest) {
-    return {
-      user: await this.authenticatedUser(request.user.userId),
-    };
+  @Get("session")
+  session(@Req() request: AuthenticatedRequest) {
+    return this.auth.getSession(request.user.userId);
   }
 
-  private async authenticatedUser(userId: string) {
-    // The service returns only public profile fields; password hashes never leave the database layer.
-    return this.auth.getPublicUser(userId);
+  @UseGuards(JwtAuthGuard)
+  @Post("logout")
+  logout() {
+    // Access tokens are short-lived and stateless. The frontend clears its
+    // stored token after this response; server-side token revocation is a
+    // follow-up requiring a revocation store or refresh-token sessions.
+    return { success: true };
   }
 }
