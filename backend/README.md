@@ -46,3 +46,21 @@ Workspace membership is checked before media and message access. The storage buc
 The current message endpoint persists text and attachment references. The next integration slice must add WhatsApp Cloud API delivery, webhook status updates, and frontend inbox integration. Meta credentials and a public backend URL are required for real WhatsApp delivery. Do not represent a successful object upload or a queued message as a delivered WhatsApp message.
 
 Never commit real credentials or production environment files.
+
+## Production deployment checklist
+
+The repository includes a checked-in initial PostgreSQL migration under `prisma/migrations`. Run `npm run prisma:deploy` as a release/pre-deploy command before starting the API; do not use `prisma migrate dev` in production. Backend CI applies the complete migration history to a clean PostgreSQL 16 service, so invalid or incomplete migration SQL fails the pull request.
+
+Configure these backend runtime variables in the hosting provider's secret/environment settings:
+
+- `NODE_ENV=production`
+- `PORT` (provided by the host, when applicable)
+- `DATABASE_URL` (PostgreSQL connection string)
+- `JWT_ACCESS_SECRET` (unique random secret, at least 32 characters)
+- `WEB_ORIGIN` (exact deployed frontend origin; comma-separated only when multiple origins are intentionally allowed)
+- `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, and `S3_REGION`
+- `S3_ENDPOINT` when using an S3-compatible provider such as Cloudflare R2; set `S3_FORCE_PATH_STYLE` to match that provider
+
+Keep the object-storage bucket private. Configure its CORS policy for the exact frontend origin, the `PUT` method, and the `Content-Type` header. Never put storage credentials in frontend environment variables. Set the frontend's `NEXT_PUBLIC_API_BASE_URL` to the deployed API origin (without an extra `/api` suffix; the client uses the API prefix).
+
+The API's liveness endpoint is `GET /api/health`; its readiness endpoint is `GET /api/health/ready` and verifies the PostgreSQL connection. A successful health check does not prove object storage is configured; verify upload creation, browser PUT, upload completion, and download separately after provisioning storage.
