@@ -128,11 +128,13 @@ export interface ImportError {
 /* ------------------------------------------------------------------ */
 
 let mockContacts: Contact[] = [];
+let mockContactsLoaded = false;
 
 function initMockData() {
-  if (mockContacts.length > 0) return;
+  if (mockContactsLoaded) return;
   const { contacts } = require("@/data/mockData");
   mockContacts = readMockData("contacts", [...contacts]);
+  mockContactsLoaded = true;
 }
 
 /* ------------------------------------------------------------------ */
