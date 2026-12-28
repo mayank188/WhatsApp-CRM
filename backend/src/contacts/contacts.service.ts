@@ -15,6 +15,16 @@ export class ContactsService {
     await this.workspaces.assertMember(userId, workspaceId);
   }
 
+  private async assertAssignee(workspaceId: string, assignedTo?: string | null) {
+    const userId = assignedTo?.trim();
+    if (!userId) return;
+    const membership = await this.prisma.workspaceMember.findUnique({
+      where: { workspaceId_userId: { workspaceId, userId } },
+      select: { id: true },
+    });
+    if (!membership) throw new BadRequestException("Assigned agent must belong to this workspace");
+  }
+
   async list(userId: string, workspaceId: string, filters: { search?: string; stage?: string; source?: string; tag?: string; page: number; pageSize: number }) {
     await this.assertWorkspace(userId, workspaceId);
     const page = Number.isFinite(filters.page) && filters.page > 0 ? Math.min(filters.page, 100000) : 1;
@@ -84,12 +94,14 @@ export class ContactsService {
       const duplicate = await this.prisma.contact.findFirst({ where: { workspaceId, email } });
       if (duplicate) throw new BadRequestException("A contact with this email already exists");
     }
+    const assignedTo = input.assignedTo?.trim() || null;
+    await this.assertAssignee(workspaceId, assignedTo);
     return this.prisma.contact.create({
       data: {
         workspaceId, name: input.name.trim(), phone, email,
         source: input.source?.trim() || "Manual",
         stage: input.stage?.trim() || "new",
-        assignedTo: input.assignedTo?.trim() || null,
+        assignedTo,
         notes: input.notes?.trim() || null,
         tags: input.tags ?? [],
         customFields: input.customFields as Prisma.InputJsonValue | undefined,
@@ -102,6 +114,7 @@ export class ContactsService {
     await this.assertWorkspace(userId, workspaceId);
     const existing = await this.prisma.contact.findFirst({ where: { id, workspaceId }, select: { id: true } });
     if (!existing) throw new NotFoundException("Contact was not found");
+    if (input.assignedTo !== undefined) await this.assertAssignee(workspaceId, input.assignedTo);
     const phone = input.phone === undefined ? undefined : input.phone.trim() || null;
     const email = input.email === undefined ? undefined : input.email.trim().toLowerCase() || null;
     if (phone) {
@@ -142,7 +155,10 @@ export class ContactsService {
     const data: Prisma.ContactUpdateManyMutationInput = {};
     if (input.stage !== undefined) data.stage = input.stage;
     if (input.tags !== undefined) data.tags = input.tags;
-    if (input.assignedTo !== undefined) data.assignedTo = input.assignedTo || null;
+    if (input.assignedTo !== undefined) {
+      await this.assertAssignee(workspaceId, input.assignedTo);
+      data.assignedTo = input.assignedTo?.trim() || null;
+    }
     if (!Object.keys(data).length) throw new BadRequestException("No bulk update fields were provided");
     const result = await this.prisma.contact.updateMany({ where: { workspaceId, id: { in: input.ids } }, data });
     return { updated: result.count };
