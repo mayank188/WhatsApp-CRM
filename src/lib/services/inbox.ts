@@ -239,6 +239,7 @@ export async function assignConversation(
   conversationId: string,
   agentId: string
 ): Promise<void> {
+  if (hasBackend()) { await apiClient.patch(`/api/conversations/${encodeURIComponent(conversationId)}`, { assignedToId: agentId || null }, { headers: workspaceHeaders() }); return; }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const conv = mockConversations.find((c) => c.id === conversationId);
@@ -248,6 +249,7 @@ export async function assignConversation(
 export async function resolveConversation(
   conversationId: string
 ): Promise<void> {
+  if (hasBackend()) { await apiClient.patch(`/api/conversations/${encodeURIComponent(conversationId)}`, { status: "RESOLVED" }, { headers: workspaceHeaders() }); return; }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const conv = mockConversations.find((c) => c.id === conversationId);
@@ -257,6 +259,7 @@ export async function resolveConversation(
 export async function reopenConversation(
   conversationId: string
 ): Promise<void> {
+  if (hasBackend()) { await apiClient.patch(`/api/conversations/${encodeURIComponent(conversationId)}`, { status: "OPEN" }, { headers: workspaceHeaders() }); return; }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const conv = mockConversations.find((c) => c.id === conversationId);
@@ -266,6 +269,7 @@ export async function reopenConversation(
 export async function takeOverFromBot(
   conversationId: string
 ): Promise<void> {
+  if (hasBackend()) { await apiClient.patch(`/api/conversations/${encodeURIComponent(conversationId)}`, { automationMode: "HUMAN" }, { headers: workspaceHeaders() }); return; }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const conv = mockConversations.find((c) => c.id === conversationId);
@@ -275,6 +279,7 @@ export async function takeOverFromBot(
 export async function returnToBot(
   conversationId: string
 ): Promise<void> {
+  if (hasBackend()) { await apiClient.patch(`/api/conversations/${encodeURIComponent(conversationId)}`, { automationMode: "BOT" }, { headers: workspaceHeaders() }); return; }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const conv = mockConversations.find((c) => c.id === conversationId);
@@ -285,6 +290,7 @@ export async function updateLeadStage(
   conversationId: string,
   leadStage: string
 ): Promise<void> {
+  if (hasBackend()) { await apiClient.patch(`/api/contacts/${encodeURIComponent((await getConversation(conversationId))?.contactId ?? "")}`, { stage: leadStage }, { headers: workspaceHeaders() }); return; }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const conv = mockConversations.find((c) => c.id === conversationId);
@@ -295,6 +301,7 @@ export async function updateContactTags(
   contactId: string,
   tags: string[]
 ): Promise<void> {
+  if (hasBackend()) { await apiClient.patch(`/api/contacts/${encodeURIComponent(contactId)}`, { tags }, { headers: workspaceHeaders() }); return; }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   mockConversations = mockConversations.map((c) => c.contactId === contactId ? { ...c, tags } : c);
@@ -307,6 +314,7 @@ export async function updateContactNotes(
   contactId: string,
   notes: string
 ): Promise<void> {
+  if (hasBackend()) { await apiClient.patch(`/api/contacts/${encodeURIComponent(contactId)}`, { notes }, { headers: workspaceHeaders() }); return; }
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   mockConversations = mockConversations.map((c) => c.contactId === contactId ? { ...c, notes } : c);
