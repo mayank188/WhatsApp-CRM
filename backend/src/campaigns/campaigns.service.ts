@@ -17,9 +17,13 @@ export class CampaignsService {
     await this.assertAccess(userId, workspaceId);
     const page = Number.isFinite(filters.page) && filters.page > 0 ? Math.min(filters.page, 100000) : 1;
     const pageSize = Number.isFinite(filters.pageSize) && filters.pageSize > 0 ? Math.min(filters.pageSize, 100) : 20;
+    const normalizedStatus = filters.status?.toUpperCase();
+    if (normalizedStatus && normalizedStatus !== "ALL" && !Object.values(CampaignStatus).includes(normalizedStatus as CampaignStatus)) {
+      throw new BadRequestException("Invalid campaign status filter");
+    }
     const where: Prisma.CampaignWhereInput = {
       workspaceId,
-      ...(filters.status && filters.status !== "all" ? { status: filters.status.toUpperCase() as CampaignStatus } : {}),
+      ...(normalizedStatus && normalizedStatus !== "ALL" ? { status: normalizedStatus as CampaignStatus } : {}),
       ...(filters.search?.trim() ? { name: { contains: filters.search.trim(), mode: "insensitive" } } : {}),
     };
     const [total, campaigns] = await this.prisma.$transaction([
