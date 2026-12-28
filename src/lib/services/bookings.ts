@@ -93,12 +93,14 @@ export interface AvailabilityResponse {
 
 let mockBookings: Booking[] = [];
 let mockServices: Service[] = [];
+let mockBookingsLoaded = false;
 
 function initMockData() {
-  if (mockBookings.length > 0) return;
+  if (mockBookingsLoaded) return;
   const { bookings, services } = require("@/data/mockData");
   mockBookings = readMockData("bookings", [...bookings]);
   mockServices = readMockData("services", [...services]);
+  mockBookingsLoaded = true;
 }
 
 /* ------------------------------------------------------------------ */
