@@ -24,6 +24,7 @@ The API listens on port 4000 by default and uses the `/api` prefix.
 All media endpoints require a bearer access token and an `x-workspace-id` header.
 
 - `POST /api/media/uploads` — body: `{ "fileName": "photo.jpg", "contentType": "image/jpeg", "sizeBytes": 12345 }`. Returns a five-minute presigned PUT URL and asset ID. Upload the file bytes directly to that URL with the exact `Content-Type`.
+- `POST /api/media/uploads/complete` — body: `{ "assetId": "..." }`. Verifies the object exists in storage and that its actual size and content type match the upload request.
 - `GET /api/media/:assetId/download` — returns a five-minute signed download URL after verifying workspace membership.
 
 Allowed types: JPEG, PNG, WebP, GIF, MP4, QuickTime, WebM, PDF, DOC, DOCX, XLSX and plain text. Maximum size: 25 MB.
