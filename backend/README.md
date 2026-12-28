@@ -17,15 +17,16 @@ NestJS modular-monolith backend foundation for Nexvora Messaging.
 5. Create the first local migration: `npm run prisma:migrate -- --name init`.
 6. Start the API: `npm run start:dev`.
 
-The API listens on port 4000 by default and uses the `/api/v1` prefix.
+The API listens on port 4000 by default and uses the `/api` prefix to match the existing frontend service routes. Set `API_PREFIX` explicitly if a different prefix is required.
 
 ## Initial endpoints
 
 - `GET /api/v1/health` — process liveness.
 - `GET /api/v1/health/ready` — database readiness.
-- `POST /api/v1/auth/register` — create a user and initial workspace.
-- `POST /api/v1/auth/login` — authenticate and receive a short-lived bearer access token.
-- `GET /api/v1/auth/me` — return the authenticated user's public profile.
+- `POST /api/auth/register` — create a user and initial workspace.
+- `POST /api/auth/login` — authenticate and receive a short-lived bearer access token plus the frontend-compatible user/business response.
+- `GET /api/auth/session` — return the authenticated user's current session.
+- `POST /api/auth/logout` — acknowledge client logout. Access tokens remain valid until their short expiry; server-side revocation is not implemented yet.
 
 ## Security and implementation status
 
