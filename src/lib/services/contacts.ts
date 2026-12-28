@@ -33,6 +33,7 @@ import type {
   Booking,
   LeadStage,
 } from "@/types";
+import { readMockData, writeMockData } from "./mock-store";
 
 const MOCK_DELAY = 600;
 
@@ -131,7 +132,7 @@ let mockContacts: Contact[] = [];
 function initMockData() {
   if (mockContacts.length > 0) return;
   const { contacts } = require("@/data/mockData");
-  mockContacts = [...contacts];
+  mockContacts = readMockData("contacts", [...contacts]);
 }
 
 /* ------------------------------------------------------------------ */
@@ -247,6 +248,7 @@ export async function createContact(
   };
 
   mockContacts.push(newContact);
+  writeMockData("contacts", mockContacts);
   return newContact;
 }
 
@@ -262,6 +264,7 @@ export async function updateContact(
 
   const updated: Contact = { ...mockContacts[idx], ...input };
   mockContacts[idx] = updated;
+  writeMockData("contacts", mockContacts);
   return updated;
 }
 
@@ -269,6 +272,7 @@ export async function deleteContact(id: string): Promise<void> {
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   mockContacts = mockContacts.filter((c) => c.id !== id);
+  writeMockData("contacts", mockContacts);
 }
 
 export async function bulkUpdateContacts(
@@ -277,13 +281,15 @@ export async function bulkUpdateContacts(
 ): Promise<void> {
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
-  // Mock: no-op for bulk operations
+  mockContacts = mockContacts.map((contact) => ids.includes(contact.id) ? { ...contact, ...updates } : contact);
+  writeMockData("contacts", mockContacts);
 }
 
 export async function bulkDeleteContacts(ids: string[]): Promise<void> {
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY));
   mockContacts = mockContacts.filter((c) => !ids.includes(c.id));
+  writeMockData("contacts", mockContacts);
 }
 
 export async function previewImportCsv(
@@ -377,7 +383,10 @@ export async function moveContactToStage(
   initMockData();
   await new Promise((r) => setTimeout(r, MOCK_DELAY / 2));
   const contact = mockContacts.find((c) => c.id === contactId);
-  if (contact) contact.stage = stageId;
+  if (contact) {
+    contact.stage = stageId;
+    writeMockData("contacts", mockContacts);
+  }
 }
 
 export async function getContactConversations(
