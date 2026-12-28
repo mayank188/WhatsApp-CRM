@@ -112,7 +112,7 @@ export function ChatWindow({
             <Button type="button" variant="outline" size="sm" onClick={onTakeOver} className="h-8 px-2 text-xs sm:px-3" disabled={!onTakeOver}>
               <UserRound className="mr-1 h-3.5 w-3.5" /><span className="hidden sm:inline">Take over</span>
             </Button>
-          ) : conversation.status !== "resolved" ? (
+          ) : conversation.status === "human" ? (
             <Button type="button" variant="outline" size="sm" onClick={onReturnToBot} className="h-8 px-2 text-xs sm:px-3" disabled={!onReturnToBot}>
               <Bot className="mr-1 h-3.5 w-3.5" /><span className="hidden sm:inline">Bot</span>
             </Button>
